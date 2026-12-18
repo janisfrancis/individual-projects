@@ -82,3 +82,19 @@ for secrets before committing.
   in the Supabase dashboard at any time.
 - Lower Python versions (3.10–3.12) were not tested.
 - The app's `AppTest` checks were run during development but are not stored in the repository.
+
+## 6. Final check after publishing (run 3)
+
+After publishing, a demo snapshot, a fallback to it when Supabase is unreachable, and the Streamlit Community Cloud
+deployment were added. The same prompt was then run once more in a fresh session.
+
+- **Result:** no confirmed issues. No secrets in the files or in any of the 21 commits touching this folder. The only
+  `sb_` strings are the `.env.example` placeholders. `.env`, `.venv/` and `supabase/.temp/` were never committed. The
+  snapshot holds only public practice-site data.
+- **Acted on (`28a9a11`):** the public roles now get `revoke all` followed by `grant select`, so they hold only
+  `SELECT` (applied to the live database and verified: reading works, insert is refused with 42501). The README adds a
+  note that the sandbox content belongs to its owners.
+- **Already handled:** the online app runs in demo mode with **no secrets configured** in Streamlit Cloud. The cloud
+  build resolved `app/requirements.txt`, and the live app was opened as an anonymous visitor (1,000 books, no errors).
+- **Recommended to the owner:** rotate the Supabase secret key in the dashboard as cheap insurance, because it was
+  handled on this machine during setup. It never entered Git.

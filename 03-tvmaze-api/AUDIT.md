@@ -70,3 +70,16 @@ It flagged again the items that need my own writing (Learning, assistance) and t
 - The page is now hosted on GitHub Pages, where `frame-ancestors` / `X-Frame-Options` cannot be set (a `<meta>` CSP cannot
   set them). Accepted risk: the page has no login, payments or sensitive actions; stated in the README limitations.
 - The auditor did not run the code; the page and CLI were tested separately in headless Chrome and a terminal.
+
+## 6. Final check after publishing (run 3)
+
+After publishing, the page was also hosted on GitHub Pages. The same prompt was then run once more in a fresh session.
+
+- **Result:** no secrets in files or history, no excluded files, the CSP hash matches, and there is no `innerHTML`/`eval`.
+- **Confirmed issues fixed (`3e7bbb6`):**
+  - The README linked to the original repository, whose old commits show a personal email address. The link was removed.
+  - This record's note about hosting was out of date. It now states the accepted framing risk on GitHub Pages, also listed in the README.
+  - The root README said the project only lists aired episodes (true for the web page, not the CLI). It now says both.
+  - The root README's CLI quick start skipped installing `requirements.txt`. It now includes it.
+  - The README now says the headless-Chrome test script is not included.
+- **Not acted on:** automated tests and exact version pins (disclosed limitations, optional for this project).

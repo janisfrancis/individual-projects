@@ -67,3 +67,18 @@ screenshot decision (resolved: retaken with a placeholder name). It recommended 
 - The audit is pattern-based; finding no issues does not prove the project is safe.
 - The licence of the specific screenshot photo and the privacy practices of Lorem Picsum and Open-Meteo were not verified.
 - The auditor did not run the extension; runtime behaviour was tested separately in headless Chrome on macOS only.
+
+## 6. Final check after publishing (run 3)
+
+After the repository was made public and a GitHub Pages preview was added, the same prompt was run once more in a
+fresh session against the published state.
+
+- **Result:** no confirmed issues. No secrets or excluded files; all 12 commits use the no-reply address; the
+  screenshot shows only a placeholder name, and no earlier version of it exists in the published history.
+- **Possible concerns acted on (`e9fb781`):** "not affiliated with Momentum" added to `manifest.json`; a successful
+  weather request now clears the stored error; README notes that the online preview's `localStorage` is shared with other
+  pages on `janisfrancis.github.io`; the Learning text says the headless-Chrome test script is not included; one more
+  quote marked "(attributed)".
+- **Not acted on:** a folder-level `.gitignore` (the root one covers everything) and verifying the licence of the
+  specific Unsplash photo in the screenshot.
+- The extension was loaded and tested again in Chrome after the changes: no page errors.
