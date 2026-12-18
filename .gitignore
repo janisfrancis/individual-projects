@@ -1,0 +1,50 @@
+# ---------- Secrets and local configuration ----------
+# Never commit real credentials. Commit only *.example files with placeholders.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets.*
+credentials*.json
+service-account*.json
+
+# Chrome extension packaging: the .pem is the private signing key
+*.crx
+*.zip
+
+# ---------- Generated data ----------
+# The Books to Scrape database is rebuilt by running the scraper
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+.tvmaze_cache/
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+
+# ---------- Node ----------
+node_modules/
+npm-debug.log*
+
+# ---------- Editors and OS ----------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ---------- Assistant / tool local state ----------
+.claude/settings.local.json
+*.log

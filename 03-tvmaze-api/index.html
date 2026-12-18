@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Episode Finder</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #2b6cb0; --muted: #6b7280; --line: rgba(128, 128, 128, 0.3); --surface: rgba(128, 128, 128, 0.08); --star: #f5b301; --done: #16a34a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+    img { max-width: 100%; }
+
+    /* Series header: backdrop, poster, title, facts, rating, summary */
+    .hero { position: relative; overflow: hidden; margin: 8px 0 20px; border-radius: 12px; background: #1f2937; color: #f9fafb; }
+    .hero .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+    .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.85) 45%, rgba(15, 23, 42, 0.55) 100%); }
+    .hero-inner { position: relative; z-index: 1; display: flex; gap: 24px; padding: 24px; }
+    .hero .poster, .hero .noposter { flex: none; width: 180px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; background: rgba(255, 255, 255, 0.1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+    .hero-text { min-width: 0; flex: 1; }
+    .hero h2 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+    .hero h2 .years { font-weight: 400; color: #cbd5e1; }
+    .hero .facts { margin: 6px 0 12px; color: #cbd5e1; font-size: 0.95rem; }
+    .rating { display: inline-flex; align-items: baseline; gap: 4px; margin-bottom: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-weight: 600; }
+    .rating .star { color: var(--star); }
+    .rating .scale { font-weight: 400; color: #cbd5e1; font-size: 0.85rem; }
+    .summary { margin: 0; }
+    .summary.clamped { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .link-button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 0.9em; text-decoration: underline; }
+    .hero .link-button { color: #93c5fd; }
+    .hero .links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font-size: 0.9rem; }
+    .hero .links a { color: #93c5fd; }
+    .info { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 24px; margin: 0 0 24px; padding: 16px; border-radius: 12px; background: var(--surface); }
+    .info dt { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .info dd { margin: 0; }
+    @media (max-width: 600px) {
+      .hero-inner { flex-direction: column; padding: 16px; gap: 16px; }
+      .hero .poster, .hero .noposter { width: 120px; }
+      .show-head .hint { display: none; }
+      .hero h2 { font-size: 1.5rem; }
+    }
+    h1 { margin: 0 0 4px; font-size: 1.6rem; }
+    h1 a { color: inherit; text-decoration: none; }
+    .following h2, .popular h2 { margin: 24px 0 8px; font-size: 1.3rem; }
+    .lead { margin: 0 0 20px; color: var(--muted); }
+    form { display: flex; gap: 8px; }
+    input[type="search"] { flex: 1; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+    button { font: inherit; cursor: pointer; }
+    form button { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; }
+    #status { min-height: 1.5em; margin: 16px 0; color: var(--muted); }
+    #status.error { color: #c53030; }
+    .results { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .result { display: flex; gap: 12px; width: 100%; padding: 8px; text-align: left; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; }
+    .result:hover, .result:focus-visible { border-color: var(--accent); }
+    .result img, .result .noimg { width: 48px; height: 68px; flex: none; object-fit: cover; border-radius: 4px; background: var(--line); }
+    .result .name { font-weight: 600; }
+    .result .meta { color: var(--muted); font-size: 0.9rem; }
+    .show-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .show-head h2 { margin: 0; font-size: 1.3rem; }
+    .show-head .hint { color: var(--muted); font-size: 0.85rem; }
+    .season-strip { display: flex; gap: 14px; overflow-x: auto; list-style: none; margin: 0 0 16px; padding: 8px 8px 12px; scroll-snap-type: x proximity; }
+    .season-strip li { flex: none; scroll-snap-align: start; }
+    .season-card { width: 128px; padding: 0; text-align: left; color: inherit; background: none; border: 0; }
+    .season-card .thumb { position: relative; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; background: var(--surface); outline: 3px solid transparent; outline-offset: 3px; transition: outline-color 0.15s; }
+    .season-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .season-card .thumb.fallback img { filter: brightness(0.4) saturate(0.6); }
+    .season-card .label { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 1.6rem; font-weight: 700; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+    .season-card:hover .thumb { outline-color: var(--line); }
+    .season-card[aria-pressed="true"] .thumb { outline-color: var(--accent); }
+    .season-card:focus-visible { outline: none; }
+    .season-card:focus-visible .thumb { outline-color: var(--accent); outline-style: dashed; }
+    .season-card .name { margin-top: 8px; font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
+    .season-card .meta { color: var(--muted); font-size: 0.85rem; }
+    .season-card.upcoming .thumb { opacity: 0.55; }
+    .season-panel { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+    .season-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .season-title { text-align: center; }
+    .season-title h3 { margin: 0; font-size: 1.2rem; }
+    .season-title .meta { color: var(--muted); font-size: 0.9rem; }
+    .step { flex: none; padding: 6px 12px; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; }
+    .step:hover:not(:disabled) { border-color: var(--accent); }
+    .step.placeholder { visibility: hidden; }
+    .season-summary { margin: 12px 0 0; color: var(--muted); }
+    .season-summary.clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .empty { margin: 16px 0 0; color: var(--muted); }
+    ol.episodes { list-style: none; margin: 12px 0 0; padding: 0; }
+    ol.episodes li { padding: 8px 0; border-top: 1px solid var(--line); }
+    .ep-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+    .watch-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .season-progress { color: var(--muted); font-size: 0.85rem; }
+    .watch-toggle { flex: none; align-self: center; width: 36px; height: 36px; padding: 0; border: 2px solid var(--line); border-radius: 50%; background: none; color: transparent; font-weight: 700; }
+    .watch-toggle:hover, .watch-toggle:focus-visible { border-color: var(--done); color: var(--done); }
+    .watch-toggle[aria-pressed="true"] { border-color: var(--done); background: var(--done); color: #fff; }
+    li.episode.watched .still img { opacity: 0.5; }
+    li.episode.watched .ep-name { color: var(--muted); }
+    .season-card .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0, 0, 0, 0.55); }
+    .season-card .progress[hidden] { display: none; }
+    .season-card .progress span { display: block; height: 100%; background: var(--done); }
+    .season-card.complete .thumb::after { content: "✓"; position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--done); color: #fff; font-size: 0.8rem; font-weight: 700; }
+    .resume-slot { display: contents; }
+    .head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    .up-next[hidden] { display: none; }
+    ol.episodes li.episode { display: flex; gap: 16px; padding: 14px 0; }
+    .still { flex: none; align-self: flex-start; display: grid; place-items: center; width: 200px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--surface); color: var(--muted); font-weight: 600; }
+    .still img { width: 100%; height: 100%; object-fit: cover; }
+    .ep-body { min-width: 0; flex: 1; }
+    .ep-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+    .ep-num { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+    .ep-name { font-weight: 600; }
+    .badge { padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 600; }
+    .ep-meta { margin-top: 2px; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+    .ep-rating .star { color: var(--star); }
+    .ep-summary { margin: 6px 0 0; color: var(--muted); font-size: 0.92rem; }
+    .ep-summary.clamped { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .up-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 0 0 24px; }
+    .up-card { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px; text-align: left; color: inherit; font: inherit; background: var(--surface); border: 1px solid transparent; border-radius: 12px; }
+    button.up-card:hover, button.up-card:focus-visible { border-color: var(--accent); }
+    .up-card img { flex: none; width: 112px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+    .up-text { min-width: 0; }
+    .up-label { color: var(--accent); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .up-name { font-weight: 600; }
+    .up-when, .up-hint { color: var(--muted); font-size: 0.85rem; }
+    .cast { margin-top: 32px; }
+    .cast h2 { margin: 0 0 8px; font-size: 1.3rem; }
+    .cast-strip { display: flex; gap: 14px; overflow-x: auto; list-style: none; margin: 0; padding: 4px 2px 12px; scroll-snap-type: x proximity; }
+    .cast-strip li { flex: none; scroll-snap-align: start; }
+    .cast-card { display: block; width: 112px; color: inherit; text-decoration: none; }
+    .cast-photo { display: grid; place-items: center; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 1.4rem; font-weight: 700; }
+    .cast-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .cast-card:hover .cast-name { color: var(--accent); text-decoration: underline; }
+    .cast-name { margin-top: 6px; font-weight: 600; font-size: 0.9rem; line-height: 1.3; }
+    .cast-role { color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
+    @keyframes flash { from { background: rgba(43, 108, 176, 0.35); } to { background: transparent; } }
+    li.episode.flash { animation: flash 2s ease-out; border-radius: 8px; }
+    @media (max-width: 600px) {
+      .still { width: 120px; }
+      .season-panel { padding: 12px; }
+      ol.episodes li.episode { gap: 12px; }
+    }
+    footer { margin-top: 40px; color: var(--muted); font-size: 0.85rem; }
+    footer a, .lead a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1><a href="./" id="home-link">Episode Finder</a></h1>
+  <p class="lead">Search any TV series and see every episode that has aired.</p>
+
+  <form id="search-form">
+    <input id="query" type="search" placeholder="e.g. The Big Bang Theory" aria-label="TV series name" autocomplete="off" required>
+    <button type="submit">Search</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <ul id="results" class="results"></ul>
+  <section id="following" class="following" hidden></section>
+  <section id="popular" class="popular" hidden></section>
+  <section id="show" hidden></section>
+
+  <footer>
+    Data from <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze.com</a>,
+    licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+const API = "https://api.tvmaze.com";
+const cache = new Map(); // remembers answers while the page stays open
+
+// ---------- Talking to the API ----------
+
+// Fetch JSON from TVmaze with a timeout, a cache and readable error messages.
+async function getJson(path) {
+  if (cache.has(path)) return cache.get(path);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(API + path, { signal: controller.signal });
+    if (response.status === 429) {
+      throw new Error("TVmaze says there were too many requests. Wait a few seconds and try again.");
+    }
+    if (!response.ok) {
+      throw new Error("TVmaze returned an error (" + response.status + ").");
+    }
+    const data = await response.json();
+    cache.set(path, data);
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("TVmaze took too long to answer. Please try again.");
+    if (error instanceof TypeError) throw new Error("Could not reach TVmaze. Check your internet connection.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------- Pure helpers (no page access, easy to test) ----------
+
+// Today's date as YYYY-MM-DD in the visitor's time zone.
+function todayString() {
+  return new Date().toLocaleDateString("en-CA");
+}
+
+// An episode counts as aired if it has an air date that is today or earlier.
+function isAired(episode, today) {
+  return Boolean(episode.airdate) && episode.airdate <= today;
+}
+
+// Turn the flat episode list into [{ season: 1, episodes: [...] }, ...].
+function groupBySeason(episodes) {
+  const seasons = new Map();
+  for (const episode of episodes) {
+    if (!seasons.has(episode.season)) seasons.set(episode.season, []);
+    seasons.get(episode.season).push(episode);
+  }
+  return [...seasons.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([season, list]) => ({ season, episodes: list }));
+}
+
+// TVmaze summaries contain HTML tags; keep only the plain text.
+function plainText(html) {
+  if (!html) return "";
+  return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
+}
+
+function formatEpisodeNumber(season, number) {
+  if (number === null || number === undefined) return "S" + String(season).padStart(2, "0") + " special";
+  return "S" + String(season).padStart(2, "0") + "E" + String(number).padStart(2, "0");
+}
+
+// ---------- Building the page ----------
+
+// Small helper to create an element. Text is inserted as text, never as HTML,
+// so data from the API cannot inject code into the page.
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function setStatus(message, isError) {
+  const status = document.getElementById("status");
+  status.textContent = message;
+  status.className = isError ? "error" : "";
+}
+
+function renderResults(matches) {
+  const list = document.getElementById("results");
+  list.replaceChildren();
+  document.getElementById("show").hidden = true;
+
+  for (const { show, role } of matches) {
+    const button = el("button", "result");
+    button.type = "button";
+    if (show.image && show.image.medium) {
+      const img = el("img");
+      img.src = show.image.medium;
+      img.alt = "";
+      img.loading = "lazy";
+      button.append(img);
+    } else {
+      button.append(el("div", "noimg"));
+    }
+
+    const text = el("div");
+    text.append(el("div", "name", show.name));
+    const year = show.premiered ? show.premiered.slice(0, 4) : "year unknown";
+    const parts = [yearRange(show) || year, channelName(show), show.status].filter(Boolean);
+    text.append(el("div", "meta", parts.join(" · ")));
+    const extra = [(show.genres || []).join(", "), show.rating && show.rating.average ? "★ " + show.rating.average.toFixed(1) : ""].filter(Boolean);
+    if (extra.length) text.append(el("div", "meta", extra.join(" · ")));
+    if (role) text.append(el("div", "meta", role));
+    button.append(text);
+
+    button.addEventListener("click", () => { location.hash = "show=" + show.id; });
+
+    const item = el("li");
+    item.append(button);
+    list.append(item);
+  }
+}
+
+// "2022–" for a running show, "2007–2019" for an ended one, "2010" for a one-year show.
+function yearRange(show) {
+  if (!show.premiered) return "";
+  const start = show.premiered.slice(0, 4);
+  if (show.ended) {
+    const end = show.ended.slice(0, 4);
+    return end === start ? start : start + "–" + end;
+  }
+  return show.status === "Running" ? start + "–" : start;
+}
+
+// Network for TV shows, web channel (Netflix, Apple TV, ...) for streaming shows.
+function channelName(show) {
+  return (show.network && show.network.name) || (show.webChannel && show.webChannel.name) || "";
+}
+
+// Pick the backdrop: the main "background" image if there is one, else the first.
+// TVmaze only offers backgrounds at original size, so prefer the narrowest one that is still wide enough.
+function pickBackdrop(images) {
+  const backgrounds = (images || []).filter((image) => image.type === "background" && image.resolutions.original);
+  if (backgrounds.length === 0) return null;
+  const main = backgrounds.find((image) => image.main);
+  if (main) return main.resolutions.original.url;
+  const wideEnough = backgrounds
+    .map((image) => image.resolutions.original)
+    .filter((resolution) => resolution.width >= 1280)
+    .sort((a, b) => a.width - b.width);
+  return (wideEnough[0] || backgrounds[0].resolutions.original).url;
+}
+
+function link(href, text) {
+  const anchor = el("a", "", text);
+  anchor.href = href;
+  anchor.target = "_blank";
+  anchor.rel = "noopener";
+  return anchor;
+}
+
+// The paragraph starts clamped by CSS. Once it is on the page, offer "Read more"
+// only if the text is actually cut off.
+function addReadMore(paragraph) {
+  requestAnimationFrame(() => {
+    if (paragraph.scrollHeight <= paragraph.clientHeight + 1) {
+      paragraph.classList.remove("clamped");
+      return;
+    }
+    const more = el("button", "link-button", "Read more");
+    more.type = "button";
+    more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", () => {
+      const clamped = paragraph.classList.toggle("clamped");
+      more.textContent = clamped ? "Read more" : "Show less";
+      more.setAttribute("aria-expanded", String(!clamped));
+    });
+    paragraph.after(more);
+  });
+}
+
+function renderHero(show, images) {
+  const hero = el("header", "hero");
+  const backdropUrl = pickBackdrop(images);
+  if (backdropUrl) {
+    const backdrop = el("img", "backdrop");
+    backdrop.src = backdropUrl;
+    backdrop.alt = "";
+    hero.append(backdrop);
+  }
+
+  const inner = el("div", "hero-inner");
+  if (show.image && (show.image.medium || show.image.original)) {
+    const poster = el("img", "poster");
+    poster.src = show.image.medium || show.image.original;
+    poster.alt = "Poster of " + show.name;
+    inner.append(poster);
+  } else {
+    inner.append(el("div", "noposter"));
+  }
+
+  const text = el("div", "hero-text");
+  const title = el("h2", "", show.name + " ");
+  const years = yearRange(show);
+  if (years) title.append(el("span", "years", "(" + years + ")"));
+  text.append(title);
+
+  const runtime = show.runtime || show.averageRuntime;
+  const facts = [
+    (show.genres || []).join(", "),
+    show.status,
+    channelName(show),
+    runtime ? runtime + " min" : ""
+  ].filter(Boolean);
+  text.append(el("p", "facts", facts.join(" · ")));
+
+  if (show.rating && show.rating.average) {
+    const rating = el("div", "rating");
+    rating.setAttribute("aria-label", "Rated " + show.rating.average + " out of 10 on TVmaze");
+    rating.append(el("span", "star", "★"), show.rating.average.toFixed(1), el("span", "scale", "/ 10"));
+    text.append(rating);
+  }
+
+  const summaryText = plainText(show.summary);
+  if (summaryText) {
+    const summary = el("p", "summary clamped", summaryText);
+    text.append(summary);
+    addReadMore(summary);
+  }
+
+  const links = el("div", "links");
+  if (show.url) links.append(link(show.url, "TVmaze page"));
+  if (show.externals && show.externals.imdb) links.append(link("https://www.imdb.com/title/" + show.externals.imdb + "/", "IMDb"));
+  if (show.officialSite) links.append(link(show.officialSite, "Official site"));
+  links.append(renderFollowButton(show));
+  text.append(links);
+
+  inner.append(text);
+  hero.append(inner);
+  return hero;
+}
+
+function formatDate(isoDate) {
+  if (!isoDate) return "";
+  return new Date(isoDate + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function renderInfo(show, seasons, airedCount) {
+  const rows = [
+    ["Premiered", formatDate(show.premiered)],
+    [show.ended ? "Ended" : "Status", show.ended ? formatDate(show.ended) : show.status],
+    ["Schedule", [(show.schedule.days || []).join(", "), show.schedule.time].filter(Boolean).join(" at ")],
+    ["Seasons", seasons.length ? String(seasons.length) : ""],
+    ["Episodes aired", String(airedCount)],
+    ["Type", show.type],
+    ["Language", show.language]
+  ];
+  const list = el("dl", "info");
+  for (const [label, value] of rows) {
+    if (!value) continue;
+    const item = el("div");
+    item.append(el("dt", "", label), el("dd", "", value));
+    list.append(item);
+  }
+  return list;
+}
+
+function renderShow(show, images, requestedSeason, specials = []) {
+  const embedded = show._embedded || {};
+  const episodes = embedded.episodes || [];
+  const seasons = embedded.seasons || [];
+  const today = todayString();
+  const aired = episodes.filter((episode) => isAired(episode, today));
+  const container = document.getElementById("show");
+  container.replaceChildren();
+  document.title = show.name + " – Episode Finder";
+
+  container.append(renderHero(show, images), renderInfo(show, seasons, aired.length));
+
+  const allSeasons = buildSeasons(seasons, aired);
+  // Specials (recaps, behind-the-scenes) get one extra "Specials" entry after the last season.
+  const airedSpecials = specials.filter((episode) => isAired(episode, today)).sort((a, b) => a.airdate.localeCompare(b.airdate));
+  if (airedSpecials.length) allSeasons.push({ number: 0, info: null, episodes: airedSpecials });
+  let openEpisode = null; // set below, once the season panel exists
+  const open = (episode) => openEpisode && openEpisode(episode);
+  const watch = createWatchList(show.id, () => refreshWatched());
+
+  // "Continue watching" (filled by refreshWatched), latest and next episode.
+  const upNext = renderUpNext(embedded, today, open) || el("div", "up-next");
+  const resumeSlot = el("div", "resume-slot");
+  upNext.prepend(resumeSlot);
+  container.append(upNext);
+  if (allSeasons.length === 0) {
+    container.append(el("p", "", "No aired episodes are listed for this series yet."));
+    container.hidden = false;
+    return;
+  }
+
+  const cast = renderCast(embedded.cast || []);
+
+  const head = el("div", "show-head");
+  head.append(el("h2", "", "Seasons"));
+  const tools = el("div", "head-tools");
+  if (allSeasons.length > 1) tools.append(el("span", "hint", "Tip: ← and → switch seasons"));
+  head.append(tools);
+  const strip = el("ul", "season-strip");
+  const panel = el("section", "season-panel");
+  panel.setAttribute("aria-live", "polite");
+  container.append(head, strip, panel);
+  if (cast) container.append(cast);
+
+  function refreshWatched() {
+    cards.forEach((card, i) => {
+      const season = allSeasons[i];
+      const done = watch.count(season.episodes);
+      const bar = card.querySelector(".progress");
+      bar.hidden = done === 0;
+      bar.firstChild.style.width = (season.episodes.length ? (100 * done) / season.episodes.length : 0) + "%";
+      card.classList.toggle("complete", season.episodes.length > 0 && done === season.episodes.length);
+    });
+
+    for (const row of panel.querySelectorAll("li.episode")) {
+      setEpisodeWatched(row, watch.has(Number(row.dataset.episodeId)));
+    }
+    const current = allSeasons[cards.findIndex((card) => card.getAttribute("aria-pressed") === "true")];
+    const toggle = panel.querySelector(".season-watch");
+    if (current && toggle) {
+      const done = watch.count(current.episodes);
+      const all = done === current.episodes.length;
+      toggle.textContent = all ? "Mark season unwatched" : "✓ Mark season watched";
+      panel.querySelector(".season-progress").textContent = done + " of " + current.episodes.length + " watched";
+    }
+
+    // Continue with the episode after the most recently aired one you watched.
+    let lastWatched = -1;
+    aired.forEach((episode, i) => { if (watch.has(episode.id)) lastWatched = i; });
+    resumeSlot.replaceChildren();
+    if (lastWatched >= 0) {
+      const nextUp = aired[lastWatched + 1];
+      resumeSlot.append(nextUp
+        ? upCard(nextUp, "Continue watching", { onOpen: open, when: airDateText(nextUp) })
+        : upCard(aired[lastWatched], "All caught up", { onOpen: open, when: "You have watched the latest aired episode" }));
+    }
+    upNext.hidden = upNext.childElementCount === 1 && resumeSlot.childElementCount === 0;
+  }
+
+  const cards = allSeasons.map((season, index) => {
+    const card = renderSeasonCard(show, season, today);
+    card.addEventListener("click", () => selectSeason(index));
+    const item = el("li");
+    item.append(card);
+    strip.append(item);
+    return card;
+  });
+
+  function selectSeason(index, scroll = true) {
+    if (index < 0 || index >= allSeasons.length) return;
+    cards.forEach((card, i) => card.setAttribute("aria-pressed", String(i === index)));
+    if (scroll) cards[index].scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    panel.replaceChildren(...renderSeasonPanel(show, allSeasons, index, today, selectSeason, watch));
+    refreshWatched();
+    history.replaceState(null, "", "#show=" + show.id + "&season=" + allSeasons[index].number);
+  }
+  // Jump from the "Latest episode" card to that episode in its season.
+  openEpisode = (episode) => {
+    const index = allSeasons.findIndex((season) => season.number === episode.season);
+    if (index === -1) return;
+    selectSeason(index);
+    const row = panel.querySelector('[data-episode-id="' + episode.id + '"]');
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: "smooth" });
+    row.classList.remove("flash");
+    void row.offsetWidth; // restart the highlight animation
+    row.classList.add("flash");
+  };
+  seasonKeys = (delta) => {
+    const current = cards.findIndex((card) => card.getAttribute("aria-pressed") === "true");
+    selectSeason(current + delta);
+  };
+
+  // Start with the season from the address, else the latest season that has aired episodes.
+  let start = allSeasons.findIndex((season) => season.number === requestedSeason);
+  if (start === -1) {
+    start = allSeasons.length - 1;
+    while (start > 0 && (allSeasons[start].episodes.length === 0 || allSeasons[start].number === 0)) start -= 1;
+  }
+  container.hidden = false;
+  selectSeason(start, false);
+  requestAnimationFrame(() => {
+    // Centre the chosen season so its neighbours stay visible.
+    const card = cards[start].getBoundingClientRect();
+    const box = strip.getBoundingClientRect();
+    strip.scrollLeft += card.left + card.width / 2 - (box.left + box.width / 2);
+  });
+}
+
+// Main cast as a scrollable row. An actor playing several characters appears once.
+function renderCast(cast) {
+  const people = new Map();
+  for (const credit of cast) {
+    const entry = people.get(credit.person.id);
+    if (entry) entry.characters.push(credit.character.name);
+    else people.set(credit.person.id, { person: credit.person, character: credit.character, characters: [credit.character.name], voice: credit.voice });
+  }
+  if (people.size === 0) return null;
+
+  const section = el("section", "cast");
+  section.append(el("h2", "", "Main cast"));
+  const list = el("ul", "cast-strip");
+  for (const { person, character, characters, voice } of people.values()) {
+    const item = el("li");
+    const card = el("a", "cast-card");
+    card.href = "#person=" + person.id;
+    card.title = "Other shows with " + person.name;
+    const photo = (person.image && person.image.medium) || (character.image && character.image.medium);
+    const thumb = el("div", "cast-photo");
+    if (photo) {
+      const img = el("img");
+      img.src = photo;
+      img.alt = "";
+      img.loading = "lazy";
+      thumb.append(img);
+    } else {
+      thumb.append(el("span", "", person.name.split(" ").map((part) => part[0]).slice(0, 2).join("")));
+    }
+    card.append(thumb, el("div", "cast-name", person.name), el("div", "cast-role", (voice ? "voice of " : "as ") + characters.join(", ")));
+    item.append(card);
+    list.append(item);
+  }
+  section.append(list);
+  return section;
+}
+
+// "today", "tomorrow", "in 5 days" for an upcoming air date.
+function daysUntil(isoDate, today) {
+  const days = Math.round((Date.parse(isoDate) - Date.parse(today)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  return "in " + days + " days";
+}
+
+// The air date as the visitor sees it: with a known air time it can fall on another day than TVmaze's.
+function localAirDate(episode) {
+  return episode.airtime && episode.airstamp ? new Date(episode.airstamp).toLocaleDateString("en-CA") : episode.airdate;
+}
+
+// Air date with weekday, plus the local time when TVmaze knows it.
+function airDateText(episode) {
+  if (episode.airtime && episode.airstamp) {
+    return new Date(episode.airstamp).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  return new Date(episode.airdate + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+// One episode shortcut card. With onOpen (and a regular episode number) it becomes a button
+// that jumps to the episode in its season.
+function upCard(episode, label, { onOpen, when }) {
+  const openable = Boolean(onOpen) && episode.number !== null;
+  const node = el(openable ? "button" : "div", "up-card");
+  if (openable) {
+    node.type = "button";
+    node.addEventListener("click", () => onOpen(episode));
+  }
+  if (episode.image && episode.image.medium) {
+    const img = el("img");
+    img.src = episode.image.medium;
+    img.alt = "";
+    node.append(img);
+  }
+  const text = el("div", "up-text");
+  text.append(el("div", "up-label", label));
+  text.append(el("div", "up-name", formatEpisodeNumber(episode.season, episode.number) + " · " + (episode.name || "TBA")));
+  text.append(el("div", "up-when", when));
+  if (openable) text.append(el("div", "up-hint", "Show in season list →"));
+  node.append(text);
+  return node;
+}
+
+// Cards for the most recent and the next scheduled episode (either may be missing).
+function renderUpNext(embedded, today, onOpen) {
+  const latest = embedded.previousepisode;
+  const next = embedded.nextepisode;
+  if (!latest && !next) return null;
+  const row = el("div", "up-next");
+
+  if (latest && latest.airdate) row.append(upCard(latest, "Latest episode", { onOpen, when: airDateText(latest) }));
+  if (next && next.airdate) {
+    row.append(upCard(next, "Next episode", { when: airDateText(next) + " · " + daysUntil(localAirDate(next), today) }));
+  }
+  return row.childElementCount ? row : null;
+}
+
+// Merge TVmaze's season list with the aired episodes: [{ number, info, episodes }, ...].
+// A season can exist without aired episodes (announced) or episodes without a season entry.
+function buildSeasons(seasonList, airedEpisodes) {
+  const info = new Map(seasonList.map((season) => [season.number, season]));
+  const groups = new Map(groupBySeason(airedEpisodes).map((group) => [group.season, group.episodes]));
+  const numbers = new Set([...info.keys(), ...groups.keys()]);
+  return [...numbers]
+    .sort((a, b) => a - b)
+    .map((number) => ({ number, info: info.get(number) || null, episodes: groups.get(number) || [] }));
+}
+
+// "2022 · 9 episodes", "2025 · 3 of 10 aired", "Premieres 12 Jan 2027"
+function seasonMeta(season, today) {
+  const info = season.info || {};
+  const aired = season.episodes.length;
+  if (season.number === 0) return aired + (aired === 1 ? " special" : " specials");
+  if (aired === 0) {
+    return info.premiereDate && info.premiereDate > today ? "Premieres " + formatDate(info.premiereDate) : "Not aired yet";
+  }
+  const start = info.premiereDate || season.episodes[0].airdate;
+  const planned = info.episodeOrder;
+  const count = planned && planned > aired ? aired + " of " + planned + " aired" : aired + (aired === 1 ? " episode" : " episodes");
+  return [start ? start.slice(0, 4) : "", count].filter(Boolean).join(" · ");
+}
+
+function seasonTitle(season) {
+  if (season.number === 0) return "Specials";
+  const name = season.info && season.info.name;
+  const base = "Season " + season.number;
+  return name && name !== base ? base + ": " + name : base;
+}
+
+function renderSeasonCard(show, season, today) {
+  const card = el("button", "season-card");
+  card.type = "button";
+  if (season.episodes.length === 0) card.classList.add("upcoming");
+
+  // Season poster if TVmaze has one; otherwise the show poster, dimmed, with the season number on top.
+  const own = season.info && season.info.image && season.info.image.medium;
+  const fallback = show.image && show.image.medium;
+  const thumb = el("div", own ? "thumb" : "thumb fallback");
+  if (own || fallback) {
+    const img = el("img");
+    img.src = own || fallback;
+    img.alt = "";
+    img.loading = "lazy";
+    thumb.append(img);
+  }
+  if (!own) thumb.append(el("span", "label", season.number === 0 ? "SP" : "S" + season.number));
+  const progress = el("div", "progress");
+  progress.hidden = true;
+  progress.append(el("span"));
+  thumb.append(progress);
+  card.append(thumb, el("div", "name", seasonTitle(season)), el("div", "meta", seasonMeta(season, today)));
+  return card;
+}
+
+function renderSeasonPanel(show, allSeasons, index, today, selectSeason, watch) {
+  const season = allSeasons[index];
+  const nav = el("div", "season-nav");
+  const makeStep = (target, label) => {
+    const button = el("button", "step", label);
+    button.type = "button";
+    if (target < 0 || target >= allSeasons.length) {
+      button.disabled = true;
+      button.classList.add("placeholder");
+    } else {
+      button.addEventListener("click", () => selectSeason(target));
+    }
+    return button;
+  };
+  const heading = el("div", "season-title");
+  heading.append(el("h3", "", seasonTitle(season)), el("span", "meta", seasonMeta(season, today)));
+  nav.append(
+    makeStep(index - 1, "‹ Previous"),
+    heading,
+    makeStep(index + 1, "Next ›")
+  );
+
+  const parts = [nav];
+  const summaryText = season.info && plainText(season.info.summary);
+  if (summaryText) {
+    const summary = el("p", "season-summary clamped", summaryText);
+    parts.push(summary);
+    addReadMore(summary);
+  }
+
+  if (season.episodes.length === 0) {
+    parts.push(el("p", "empty", "No episodes of this season have aired yet."));
+    return parts;
+  }
+  // Specials sit after the last real season and never carry a finale badge.
+  const lastRegular = allSeasons.reduce((last, item, i) => (item.number === 0 ? last : i), -1);
+  const finaleId = finaleEpisodeId(show, season, index === lastRegular, today);
+  const toolbar = el("div", "ep-toolbar");
+  const sortButton = el("button", "step");
+  sortButton.type = "button";
+  const watchAll = el("button", "step season-watch");
+  watchAll.type = "button";
+  watchAll.addEventListener("click", () => {
+    const all = watch.count(season.episodes) === season.episodes.length;
+    watch.set(season.episodes.map((episode) => episode.id), !all);
+  });
+  const watchGroup = el("div", "watch-group");
+  watchGroup.append(watchAll, el("span", "season-progress"));
+  toolbar.append(watchGroup, sortButton);
+  const list = el("ol", "episodes");
+
+  const finaleLabel = show.ended && index === lastRegular ? "Series finale" : "Season finale";
+  const fillList = () => {
+    const ordered = newestFirst ? [...season.episodes].reverse() : season.episodes;
+    sortButton.textContent = newestFirst ? "↓ Newest first" : "↑ Oldest first";
+    sortButton.setAttribute("aria-label", "Sort order: " + (newestFirst ? "newest first" : "oldest first") + ". Click to change.");
+    list.replaceChildren(...ordered.map((episode) => renderEpisode(episode, episode.id === finaleId ? finaleLabel : "", watch)));
+  };
+  sortButton.addEventListener("click", () => {
+    newestFirst = !newestFirst;
+    saveSetting("newestFirst", newestFirst);
+    fillList();
+  });
+  fillList();
+  parts.push(toolbar, list);
+  return parts;
+}
+
+// The last episode of a season counts as its finale once the season is complete:
+// all ordered episodes have aired, its end date has passed, or a later season exists.
+function finaleEpisodeId(show, season, isLastSeason, today) {
+  const last = season.episodes[season.episodes.length - 1];
+  if (!last || last.number === null) return null;
+  const info = season.info || {};
+  const complete = (info.episodeOrder && season.episodes.length >= info.episodeOrder)
+    || (info.endDate && info.endDate <= today)
+    || !isLastSeason
+    || Boolean(show.ended);
+  return complete ? last.id : null;
+}
+
+function renderEpisode(episode, label, watch) {
+  const item = el("li", "episode");
+  item.dataset.episodeId = episode.id;
+
+  // Landscape still from TVmaze, or a neutral tile with the episode number.
+  const still = el("div", "still");
+  if (episode.image && episode.image.medium) {
+    const img = el("img");
+    img.src = episode.image.medium;
+    img.alt = "";
+    img.loading = "lazy";
+    still.append(img);
+  } else {
+    still.append(el("span", "", episode.number === null ? "Special" : "E" + episode.number));
+  }
+
+  const body = el("div", "ep-body");
+  const top = el("div", "ep-top");
+  top.append(el("span", "ep-num", formatEpisodeNumber(episode.season, episode.number)), el("span", "ep-name", episode.name));
+  if (label) top.append(el("span", "badge", label));
+  body.append(top);
+
+  const meta = el("div", "ep-meta");
+  const metaParts = [formatDate(episode.airdate), episode.runtime ? episode.runtime + " min" : ""].filter(Boolean);
+  meta.append(metaParts.join(" · "));
+  if (episode.rating && episode.rating.average) {
+    meta.append(" · ");
+    const rating = el("span", "ep-rating");
+    rating.setAttribute("aria-label", "Rated " + episode.rating.average + " out of 10");
+    rating.append(el("span", "star", "★"), " " + episode.rating.average.toFixed(1));
+    meta.append(rating);
+  }
+  body.append(meta);
+
+  const summaryText = plainText(episode.summary);
+  if (summaryText) {
+    const summary = el("p", "ep-summary clamped", summaryText);
+    body.append(summary);
+    addReadMore(summary);
+  }
+
+  const toggle = el("button", "watch-toggle", "✓");
+  toggle.type = "button";
+  toggle.setAttribute("aria-label", "Watched " + formatEpisodeNumber(episode.season, episode.number) + " " + episode.name);
+  toggle.addEventListener("click", () => watch.set([episode.id], !watch.has(episode.id)));
+
+  item.append(still, body, toggle);
+  setEpisodeWatched(item, watch.has(episode.id));
+  return item;
+}
+
+// Small per-browser preferences. Storage can be unavailable (private mode), so never rely on it.
+function loadSetting(key, fallback) {
+  try {
+    const value = localStorage.getItem("episode-finder:" + key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch (error) {
+    return fallback;
+  }
+}
+function saveSetting(key, value) {
+  try { localStorage.setItem("episode-finder:" + key, JSON.stringify(value)); } catch (error) { /* ignore */ }
+}
+
+let newestFirst = loadSetting("newestFirst", false);
+
+// Watched episodes for one show, kept in this browser only (no account needed).
+function createWatchList(showId, onChange) {
+  const key = "watched:" + showId;
+  const ids = new Set(loadSetting(key, []));
+  return {
+    has: (id) => ids.has(id),
+    count: (episodes) => episodes.filter((episode) => ids.has(episode.id)).length,
+    set(episodeIds, watched) {
+      for (const id of episodeIds) {
+        if (watched) ids.add(id);
+        else ids.delete(id);
+      }
+      saveSetting(key, [...ids]);
+      onChange();
+    }
+  };
+}
+
+function setEpisodeWatched(row, watched) {
+  row.classList.toggle("watched", watched);
+  const button = row.querySelector(".watch-toggle");
+  button.setAttribute("aria-pressed", String(watched));
+  button.title = watched ? "Watched – click to undo" : "Mark as watched";
+}
+
+// Followed series, kept in this browser only: [{ id, name, image }], newest first.
+let following = loadSetting("following", []);
+
+function renderFollowButton(show) {
+  const button = el("button", "link-button");
+  button.type = "button";
+  const apply = () => {
+    const on = following.some((entry) => entry.id === show.id);
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = on ? "★ Following" : "☆ Follow";
+  };
+  button.addEventListener("click", () => {
+    if (following.some((entry) => entry.id === show.id)) {
+      following = following.filter((entry) => entry.id !== show.id);
+    } else {
+      following = [{ id: show.id, name: show.name, image: (show.image && show.image.medium) || null }, ...following];
+    }
+    saveSetting("following", following);
+    apply();
+  });
+  apply();
+  return button;
+}
+
+// The start page lists followed series. Their next episodes load one at a time to stay
+// well inside TVmaze's rate limit, and loading stops when the visitor leaves the start page.
+let homeToken = 0;
+
+function hideHome() {
+  homeToken += 1;
+  document.getElementById("following").hidden = true;
+  document.getElementById("popular").hidden = true;
+}
+
+function showHome() {
+  hideHome();
+  const token = homeToken;
+  document.getElementById("results").replaceChildren();
+  document.getElementById("show").hidden = true;
+  document.title = "Episode Finder";
+  setStatus("");
+  renderFollowing(token);
+  renderPopular(token);
+}
+
+// TVmaze has no view counts. Its "weight" (0-100) rates how popular a series is, so the
+// start page ranks the scripted, animated and documentary series airing today by that score.
+const SKIPPED_TYPES = new Set(["Talk Show", "News", "Sports", "Variety", "Panel Show", "Award Show"]);
+
+async function renderPopular(token) {
+  const today = todayString();
+  let shows;
+  try {
+    const [tv, web] = await Promise.all([
+      getJson("/schedule?country=US&date=" + today),
+      getJson("/schedule/web?date=" + today)
+    ]);
+    const unique = new Map();
+    for (const entry of [...tv, ...web]) {
+      const show = entry.show || (entry._embedded && entry._embedded.show);
+      if (show) unique.set(show.id, show);
+    }
+    const followed = new Set(following.map((entry) => entry.id));
+    shows = [...unique.values()]
+      .filter((show) => show.image && show.image.medium && !SKIPPED_TYPES.has(show.type) && !followed.has(show.id))
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 14);
+  } catch (error) {
+    return; // the start page works without this row
+  }
+  if (token !== homeToken || shows.length === 0) return;
+
+  const section = document.getElementById("popular");
+  section.replaceChildren(el("h2", "", "Popular today"));
+  const list = el("ul", "cast-strip");
+  for (const show of shows) {
+    const card = el("a", "cast-card");
+    card.href = "#show=" + show.id;
+    const thumb = el("div", "cast-photo");
+    const img = el("img");
+    img.src = show.image.medium;
+    img.alt = "";
+    img.loading = "lazy";
+    thumb.append(img);
+    const rating = show.rating && show.rating.average ? "★ " + show.rating.average.toFixed(1) : "";
+    card.append(thumb, el("div", "cast-name", show.name), el("div", "cast-role", [rating, channelName(show)].filter(Boolean).join(" · ")));
+    const item = el("li");
+    item.append(card);
+    list.append(item);
+  }
+  section.append(list);
+  section.hidden = false;
+}
+
+async function renderFollowing(token) {
+  const section = document.getElementById("following");
+  section.replaceChildren();
+  if (following.length === 0) return;
+  section.append(el("h2", "", "Following"));
+  const list = el("ul", "results");
+  const metas = following.map((entry) => {
+    const button = el("button", "result");
+    button.type = "button";
+    if (entry.image) {
+      const img = el("img");
+      img.src = entry.image;
+      img.alt = "";
+      img.loading = "lazy";
+      button.append(img);
+    } else {
+      button.append(el("div", "noimg"));
+    }
+    const text = el("div");
+    const meta = el("div", "meta", "…");
+    text.append(el("div", "name", entry.name), meta);
+    button.append(text);
+    button.addEventListener("click", () => { location.hash = "show=" + entry.id; });
+    const item = el("li");
+    item.append(button);
+    list.append(item);
+    return meta;
+  });
+  section.append(list);
+  section.hidden = false;
+
+  const today = todayString();
+  for (const [i, entry] of following.entries()) {
+    let line = "";
+    try {
+      const show = await getJson("/shows/" + entry.id + "?embed=nextepisode");
+      const next = show._embedded && show._embedded.nextepisode;
+      if (next && next.airdate) {
+        line = "Next: " + formatEpisodeNumber(next.season, next.number) + " · "
+          + new Date(localAirDate(next) + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+          + " · " + daysUntil(localAirDate(next), today);
+      } else {
+        line = show.status === "Running" || show.status === "To Be Determined" ? "No upcoming episode announced" : show.status;
+      }
+    } catch (error) {
+      line = "Could not load";
+    }
+    if (token !== homeToken) return;
+    metas[i].textContent = line;
+  }
+}
+
+document.getElementById("home-link").addEventListener("click", (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  if (location.hash) history.pushState(null, "", location.pathname);
+  showHome();
+});
+
+// Set while a show is displayed: moves the season selection by -1 or +1.
+let seasonKeys = null;
+document.addEventListener("keydown", (event) => {
+  if (!seasonKeys || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (document.getElementById("show").hidden) return;
+  if (event.key === "ArrowLeft") { event.preventDefault(); seasonKeys(-1); }
+  if (event.key === "ArrowRight") { event.preventDefault(); seasonKeys(1); }
+});
+
+// ---------- What happens when the visitor acts ----------
+
+async function runSearch(query) {
+  hideHome();
+  setStatus("Searching…");
+  document.getElementById("show").hidden = true;
+  document.title = "Episode Finder";
+  try {
+    const matches = await getJson("/search/shows?q=" + encodeURIComponent(query));
+    renderResults(matches.slice(0, 8));
+    setStatus(matches.length ? "Pick the series you meant:" : "No series found for “" + query + "”.");
+  } catch (error) {
+    document.getElementById("results").replaceChildren();
+    setStatus(error.message, true);
+  }
+}
+
+async function loadShow(id, season) {
+  hideHome();
+  setStatus("Loading episodes…");
+  document.getElementById("results").replaceChildren();
+  try {
+    // One request returns the show with its seasons, episodes, cast and next episode.
+    // Images and specials are separate requests that only add detail, so a failure there is ignored.
+    const [show, images, specials] = await Promise.all([
+      getJson("/shows/" + id + "?embed[]=seasons&embed[]=episodes&embed[]=cast&embed[]=nextepisode&embed[]=previousepisode"),
+      getJson("/shows/" + id + "/images").catch(() => []),
+      getJson("/shows/" + id + "/episodes?specials=1").then((list) => list.filter((episode) => episode.number === null)).catch(() => [])
+    ]);
+    renderShow(show, images, season, specials);
+    setStatus("");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+// Everything an actor appears in: one entry per show, newest first, with the roles played.
+async function loadPerson(id) {
+  hideHome();
+  setStatus("Loading…");
+  document.title = "Episode Finder";
+  try {
+    const [person, credits] = await Promise.all([
+      getJson("/people/" + id),
+      getJson("/people/" + id + "/castcredits?embed[]=show&embed[]=character")
+    ]);
+    const shows = new Map();
+    for (const credit of credits) {
+      const show = credit._embedded && credit._embedded.show;
+      if (!show) continue;
+      const role = (credit._embedded.character && credit._embedded.character.name) || "";
+      const entry = shows.get(show.id) || { show, roles: [] };
+      if (role && !entry.roles.includes(role)) entry.roles.push(role);
+      shows.set(show.id, entry);
+    }
+    const matches = [...shows.values()]
+      .sort((a, b) => (b.show.premiered || "").localeCompare(a.show.premiered || ""))
+      .map(({ show, roles }) => ({ show, role: roles.length ? "as " + roles.join(", ") : "" }));
+    renderResults(matches);
+    document.title = person.name + " – Episode Finder";
+    setStatus(matches.length ? "Series featuring " + person.name + ":" : "No series listed for " + person.name + ".");
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+// The address (#show=66&season=2) lets people bookmark or share a series and season;
+// #person=1 shows the series an actor appears in.
+function loadFromHash() {
+  const show = location.hash.match(/^#show=(\d+)(?:&season=(\d+))?$/);
+  if (show) return loadShow(show[1], show[2] === undefined ? null : Number(show[2]));
+  const person = location.hash.match(/^#person=(\d+)$/);
+  if (person) return loadPerson(person[1]);
+  showHome();
+}
+
+document.getElementById("search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const query = document.getElementById("query").value.trim();
+  if (query) {
+    if (location.hash) history.replaceState(null, "", location.pathname);
+    runSearch(query);
+  }
+});
+window.addEventListener("hashchange", loadFromHash);
+loadFromHash();
+</script>
+</body>
+</html>

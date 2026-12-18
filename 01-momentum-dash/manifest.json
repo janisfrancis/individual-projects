@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Momentum Dash Replica",
+  "version": "0.1.0",
+  "description": "A personal new tab dashboard: clock, greeting, focus and to-dos.",
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "permissions": ["storage"]
+}
