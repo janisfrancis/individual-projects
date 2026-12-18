@@ -15,6 +15,9 @@ create table if not exists public.books (
 -- Writes happen with the secret key from the scraper, which bypasses RLS.
 alter table public.books enable row level security;
 
+-- Defence in depth: even without a write policy, remove write privileges from the public roles.
+revoke insert, update, delete, truncate on public.books from anon, authenticated;
+
 drop policy if exists "Public read access" on public.books;
 create policy "Public read access"
   on public.books for select

@@ -15,12 +15,16 @@ service-account*.json
 *.zip
 
 # ---------- Generated data ----------
-# The Books to Scrape database is rebuilt by running the scraper
+# Local databases and caches are rebuilt by running the code
 *.db
 *.sqlite
 *.sqlite3
 *.db-journal
 .tvmaze_cache/
+
+# Supabase CLI local state (project link, temp files)
+**/supabase/.temp/
+**/.supabase/
 
 # ---------- Python ----------
 __pycache__/
