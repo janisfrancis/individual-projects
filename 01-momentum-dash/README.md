@@ -16,6 +16,8 @@ A Chrome extension that replaces the new tab page with a personal dashboard, mod
 
 Plain HTML, CSS and JavaScript. No build step, no backend, no API keys.
 
+An independent learning project, not affiliated with or endorsed by Momentum.
+
 ## Data collection
 
 All content is local except two optional, keyless public services:
@@ -28,7 +30,8 @@ All content is local except two optional, keyless public services:
 | Weather (optional) | [Open-Meteo](https://open-meteo.com/) | Only if you enter a city. 1) `geocoding-api.open-meteo.com/v1/search?name=<city>` turns the city into coordinates, 2) `api.open-meteo.com/v1/forecast?latitude=…&longitude=…&current=temperature_2m,weather_code` returns the current temperature and a weather code |
 
 What leaves the browser: the date (in the photo URL) and, if you set one, the city name and
-its coordinates. Requests are sent without cookies or referrer. Your name, focus and to-dos
+its coordinates. Requests are sent without cookies (weather) and without a referrer (all requests:
+`<meta name="referrer" content="no-referrer">` plus `referrerPolicy` on the photo and weather requests). Your name, focus and to-dos
 are never sent anywhere. No analytics, no tracking.
 
 ## Data persistence
@@ -43,7 +46,8 @@ are never sent anywhere. No analytics, no tracking.
   It stays on the computer, needs no account or server, and is not uploaded to Google's sync.
 - **Caching:** weather is reused for 30 minutes so opening tabs does not call the API each time.
   After a failure it waits 5 minutes before trying again.
-- **Deleting:** Settings → "Delete all my data", or remove the extension.
+- **Deleting:** Settings → "Delete all my data", or remove the extension. Changing or clearing the
+  city also deletes the cached weather for the old city.
 
 ## User interaction
 
@@ -109,7 +113,8 @@ approached it. Real challenges from building this, pick one or more:
 - Weather picks the first geocoding match for the city name; ambiguous names (e.g. "Springfield")
   may show the wrong place.
 - The background photo is random per day from Lorem Picsum; you cannot choose or skip a photo,
-  and the credit links to Lorem Picsum rather than the individual photographer.
+  and the credit links to Lorem Picsum rather than the individual photographer (Picsum serves
+  photos from Unsplash under the Unsplash licence; the screenshot uses one of them).
 - Quotes are a fixed list of 25; some are marked "attributed" because their origin is disputed.
 - Data is not synced between computers (by design, see Data persistence).
 - Not published on the Chrome Web Store; it must be loaded as an unpacked extension.

@@ -25,6 +25,10 @@ const store = {
     if (hasChromeStorage) return chrome.storage.local.set(obj);
     for (const [k, v] of Object.entries(obj)) localStorage.setItem("mdr:" + k, JSON.stringify(v));
   },
+  async remove(keys) {
+    if (hasChromeStorage) return chrome.storage.local.remove(keys);
+    keys.forEach((k) => localStorage.removeItem("mdr:" + k));
+  },
   async clear() {
     if (hasChromeStorage) return chrome.storage.local.clear();
     Object.keys(localStorage).filter((k) => k.startsWith("mdr:")).forEach((k) => localStorage.removeItem(k));
@@ -224,6 +228,7 @@ function renderPhoto() {
   // Lorem Picsum: the same seed returns the same photo, so one photo per day.
   const url = `https://picsum.photos/seed/${todayKey()}/1920/1080`;
   const img = new Image();
+  img.referrerPolicy = "no-referrer";
   img.onload = () => {
     if (!settings.showPhoto) return;
     bg.style.backgroundImage = `url("${url}")`;
@@ -356,7 +361,11 @@ $("settings-form").addEventListener("submit", async (e) => {
   renderClock();
   renderNamePrompt();
   renderPhoto();
-  if (cityChanged) loadWeather();
+  if (cityChanged) {
+    // Forget weather cached for the previous city (it contains that city's name)
+    await store.remove(["weatherCache", "weatherError"]);
+    loadWeather();
+  }
 });
 
 $("reset-data").addEventListener("click", async () => {

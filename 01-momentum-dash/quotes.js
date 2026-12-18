@@ -1,5 +1,5 @@
 // Bundled quotes: no network needed. One is picked per calendar day (see newtab.js).
-// Only quotes with a well-documented source are included.
+// Quotes have a documented source, or are marked "(attributed)" where the origin is disputed.
 const QUOTES = [
   { text: "The unexamined life is not worth living.", author: "Socrates (in Plato's Apology)" },
   { text: "We are what we repeatedly do.", author: "Will Durant, summarising Aristotle" },
