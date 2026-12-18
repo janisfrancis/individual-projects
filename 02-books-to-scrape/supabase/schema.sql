@@ -8,8 +8,12 @@ create table if not exists public.books (
   availability  text,
   category      text,
   product_url   text not null unique,   -- natural key: re-running the scraper updates rows instead of duplicating
+  image_url     text,
   scraped_at    timestamptz not null default now()
 );
+
+-- Index for the most common filter in the app
+create index if not exists books_category_idx on public.books (category);
 
 -- Row Level Security: the public (publishable) key may only read.
 -- Writes happen with the secret key from the scraper, which bypasses RLS.

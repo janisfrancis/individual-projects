@@ -1,6 +1,148 @@
 """Scrape books.toscrape.com into the Supabase `books` table.
 
-Usage:  python scraper/scrape.py
+Usage:  python scraper/scrape.py            # scrape everything and save it
+        python scraper/scrape.py --dry-run  # scrape and print a summary, save nothing
+
 Needs SUPABASE_URL and SUPABASE_SECRET_KEY in a local .env file (see .env.example).
-TODO: implement fetching, parsing and upserting.
+
+How it works: the home page lists every category. Each category page lists its books
+(20 per page, with a "next" link), so walking the categories gives every book together
+with its category in about 70 requests, instead of opening 1,000 product pages.
 """
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+from bs4 import BeautifulSoup
+from dotenv import load_dotenv
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+BASE_URL = "https://books.toscrape.com/"
+ALLOWED_HOST = "books.toscrape.com"
+DELAY_SECONDS = 0.3   # pause between requests, to be polite to the site
+TIMEOUT_SECONDS = 15
+BATCH_SIZE = 200      # rows per database request
+RATINGS = {"One": 1, "Two": 2, "Three": 3, "Four": 4, "Five": 5}
+
+
+def make_session() -> requests.Session:
+    """A reusable HTTP session that retries on rate limits and server errors."""
+    session = requests.Session()
+    retry = Retry(total=3, backoff_factor=1,
+                  status_forcelist=[429, 500, 502, 503, 504],
+                  allowed_methods=["GET"])
+    session.mount("https://", HTTPAdapter(max_retries=retry))
+    session.headers["User-Agent"] = "books-to-scrape-student-project/1.0"
+    return session
+
+
+def get_soup(session: requests.Session, url: str) -> BeautifulSoup:
+    """Download one page and parse it. Refuses to leave the practice site."""
+    if not url.startswith(BASE_URL):
+        raise ValueError(f"Refusing to fetch a URL outside {ALLOWED_HOST}: {url}")
+    response = session.get(url, timeout=TIMEOUT_SECONDS)
+    response.raise_for_status()
+    response.encoding = "utf-8"  # the site is UTF-8; without this "£" turns into "Â£"
+    time.sleep(DELAY_SECONDS)
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def list_categories(session: requests.Session) -> list[tuple[str, str]]:
+    """Return (category name, category URL) for every category in the sidebar."""
+    soup = get_soup(session, BASE_URL)
+    links = soup.select("div.side_categories ul li ul li a")
+    return [(a.get_text(strip=True), urljoin(BASE_URL, a["href"])) for a in links]
+
+
+def parse_book(article, page_url: str, category: str, scraped_at: str) -> dict:
+    """Turn one <article class="product_pod"> into a row for the database."""
+    link = article.select_one("h3 a")
+    price_text = article.select_one("p.price_color").get_text(strip=True)
+    rating_classes = article.select_one("p.star-rating")["class"]
+    rating = next((RATINGS[c] for c in rating_classes if c in RATINGS), None)
+    image = article.select_one("img.thumbnail")
+
+    return {
+        "title": link["title"].strip(),            # the full title; the link text is shortened
+        "price_gbp": float(price_text.lstrip("£")),
+        "rating": rating,
+        "availability": article.select_one("p.availability").get_text(strip=True),
+        "category": category,
+        "product_url": urljoin(page_url, link["href"]),
+        "image_url": urljoin(page_url, image["src"]) if image else None,
+        "scraped_at": scraped_at,
+    }
+
+
+def scrape_category(session, name: str, url: str, scraped_at: str) -> list[dict]:
+    """Follow a category's "next" links and collect all of its books."""
+    books = []
+    while url:
+        soup = get_soup(session, url)
+        for article in soup.select("article.product_pod"):
+            try:
+                books.append(parse_book(article, url, name, scraped_at))
+            except (KeyError, TypeError, ValueError, AttributeError) as error:
+                # One malformed listing should not stop the whole run
+                print(f"  ! skipped a book on {url}: {error}", file=sys.stderr)
+        next_link = soup.select_one("li.next a")
+        url = urljoin(url, next_link["href"]) if next_link else None
+    return books
+
+
+def save(books: list[dict]) -> None:
+    """Upsert into Supabase. The unique product_url means re-runs update rows, not duplicate them."""
+    from supabase import create_client  # imported here so --dry-run works without database setup
+
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_SECRET_KEY")
+    if not url or not key:
+        sys.exit("Missing SUPABASE_URL or SUPABASE_SECRET_KEY. Copy .env.example to .env and fill it in.")
+
+    client = create_client(url, key)
+    for start in range(0, len(books), BATCH_SIZE):
+        batch = books[start:start + BATCH_SIZE]
+        client.table("books").upsert(batch, on_conflict="product_url").execute()
+    print(f"Saved {len(books)} books to Supabase.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="scrape but do not save")
+    args = parser.parse_args()
+
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    scraped_at = datetime.now(timezone.utc).isoformat()
+    session = make_session()
+
+    try:
+        categories = list_categories(session)
+        print(f"Found {len(categories)} categories.")
+        books = []
+        for i, (name, url) in enumerate(categories, start=1):
+            found = scrape_category(session, name, url, scraped_at)
+            books.extend(found)
+            print(f"[{i:>2}/{len(categories)}] {name}: {len(found)} books")
+    except requests.RequestException as error:
+        sys.exit(f"Could not download the site: {error}")
+
+    # A book should appear in exactly one category; keep the first if not
+    unique = list({book["product_url"]: book for book in reversed(books)}.values())
+    print(f"Scraped {len(unique)} unique books.")
+
+    if args.dry_run:
+        print("Dry run: nothing saved. Example row:", unique[0] if unique else None)
+    else:
+        save(unique)
+
+
+if __name__ == "__main__":
+    main()
