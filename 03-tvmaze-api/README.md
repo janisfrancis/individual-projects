@@ -4,9 +4,8 @@
 
 Start page with *Popular today*: [screenshots/home.png](screenshots/home.png)
 
-Originally developed in its own repository,
-[janisfrancis/TVMaze-Episode-Finder](https://github.com/janisfrancis/TVMaze-Episode-Finder),
-which holds the full commit history. This folder is the submitted copy.
+Originally developed in a separate repository earlier in the course. This folder is the submitted copy;
+it was copied without the earlier commit history (see Learning).
 
 **Live version:** [https://janisfrancis.github.io/individual-projects/03-tvmaze-api/](https://janisfrancis.github.io/individual-projects/03-tvmaze-api/) (GitHub Pages)
 
@@ -131,7 +130,9 @@ script changes the hash, so the README explains how to update it.
 - *Popular today* ranks by TVmaze's popularity score, because TVmaze has no view counts, and uses the US TV schedule plus streaming releases.
 - Watched and followed lists do not sync between devices.
 - The CLI lists every episode TVmaze has, including announced ones without a date; it has no season filter.
-- No automated tests; the page and CLI were tested by hand and with a headless Chrome script.
+- No automated tests; the page and CLI were tested by hand and in headless Chrome during development (that test script is not included).
+- The online version runs on GitHub Pages, which cannot send headers that stop other sites from embedding the page in a frame
+  (`frame-ancestors`, `X-Frame-Options`). The risk is low: the page has no login or payments, only local watched/follow lists.
 - **AI tools:** I used Claude Code (Anthropic) as a coding assistant. For this submission it reviewed the page and the
   CLI for security issues and bugs, made the fixes, tested both in headless Chrome and a terminal, ran the audits
   and helped rewrite this README. I decided the features and reviewed the audit findings and which to act on.

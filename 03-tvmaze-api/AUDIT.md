@@ -64,8 +64,9 @@ It flagged again the items that need my own writing (Learning, assistance) and t
 ## 5. Remaining limitations
 
 - The audit is pattern-based; finding no issues does not prove the project is safe.
-- The original repository (`janisfrancis/TVMaze-Episode-Finder`) and its history were not part of this audit;
-  this repository copies the files without that history.
+- The original separate repository and its history were not part of this audit; this repository copies the files
+  without that history, and the README no longer links to it (run 3).
 - Image rights for the posters in the screenshots were not verified.
-- The CSP is set with a `<meta>` tag, which cannot set `frame-ancestors`; this would matter only if the page were hosted.
+- The page is now hosted on GitHub Pages, where `frame-ancestors` / `X-Frame-Options` cannot be set (a `<meta>` CSP cannot
+  set them). Accepted risk: the page has no login, payments or sensitive actions; stated in the README limitations.
 - The auditor did not run the code; the page and CLI were tested separately in headless Chrome and a terminal.
