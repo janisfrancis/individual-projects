@@ -22,6 +22,7 @@ web app reads the database and lets you search, filter, sort and compare the boo
 
 - **Source:** books.toscrape.com: 1,000 books in 50 categories. It is a sandbox built for scraping practice;
   the prices and ratings are made up, and the titles and cover images shown in the app come from that site.
+  That content belongs to its owners; the committed snapshot is included for demonstration only.
 - **How:** `scraper/scrape.py` uses `requests` to download pages and `BeautifulSoup` to read the HTML.
   1. The home page sidebar lists all 50 categories.
   2. For each category it reads every listing page (20 books per page) and follows the **next** link.

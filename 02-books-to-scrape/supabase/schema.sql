@@ -20,7 +20,8 @@ create index if not exists books_category_idx on public.books (category);
 alter table public.books enable row level security;
 
 -- Defence in depth: even without a write policy, remove write privileges from the public roles.
-revoke insert, update, delete, truncate on public.books from anon, authenticated;
+revoke all on public.books from anon, authenticated;
+grant select on public.books to anon, authenticated;
 
 drop policy if exists "Public read access" on public.books;
 create policy "Public read access"
