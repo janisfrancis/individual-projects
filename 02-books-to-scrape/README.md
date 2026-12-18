@@ -47,10 +47,14 @@ web app reads the database and lets you search, filter, sort and compare the boo
   - The **app** reads with the *publishable* key. Row Level Security on the table allows only `SELECT`,
     and write privileges are revoked, so this key cannot change or delete data. The app takes only
     `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from `.env`, never the secret key.
+- **Demo snapshot:** [`data/books_snapshot.csv`](data/books_snapshot.csv) is a copy of one scrape (1,000 books,
+  public practice-site data, no secrets). The app uses it only when no Supabase settings exist, so anyone can try
+  the interface without an account. Refresh it with `python scraper/scrape.py --dry-run --export-csv data/books_snapshot.csv`.
 
 ## User interaction
 
-1. Run the scraper once to fill the database (and again any time to refresh it).
+1. Run the scraper once to fill the database (and again any time to refresh it). To just look around, skip this:
+   without Supabase settings the app opens in demo mode with the snapshot.
 2. Start the app with `streamlit run app/app.py`. It opens in the browser at `http://localhost:8501`.
 3. In the sidebar, search by title, pick categories, set a minimum rating and a price range, show only books
    in stock, and choose the sort order.
@@ -58,6 +62,21 @@ web app reads the database and lets you search, filter, sort and compare the boo
    each book, and two charts (books per rating, average price per category).
 
 ## Setup
+
+### Quick try (about 2 minutes, no account needed)
+
+```bash
+git clone https://github.com/janisfrancis/individual-projects.git
+cd individual-projects/02-books-to-scrape
+python3 -m venv .venv && source .venv/bin/activate    # Windows: python -m venv .venv, then .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app/app.py
+```
+
+Without a `.env` file, the app opens in **demo mode** with the committed snapshot of 1,000 books. You can also
+run the scraper without any keys: `python scraper/scrape.py --dry-run`.
+
+### Full setup with the Supabase database
 
 Requires Python 3.10 or newer (tested with Python 3.13), Git, an internet connection and a free [Supabase](https://supabase.com) account.
 Dependencies (in `requirements.txt`): `requests`, `beautifulsoup4`, `supabase`, `python-dotenv`, `streamlit`, `pandas`.

@@ -5,6 +5,9 @@ Usage:  streamlit run app/app.py
 Reads the Supabase `books` table with the publishable key (read-only through Row Level
 Security). Only SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are taken from .env; the secret
 key is never put into this app's environment.
+
+Without a .env, the app shows the committed snapshot in data/books_snapshot.csv instead,
+so it can be tried without a Supabase account.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL") or _env_file.get("SUPABASE_URL")
 SUPABASE_PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY") or _env_file.get("SUPABASE_PUBLISHABLE_KEY")
 del _env_file
 
+SNAPSHOT = Path(__file__).resolve().parent.parent / "data" / "books_snapshot.csv"
 PAGE_SIZE = 1000  # Supabase returns at most 1,000 rows per request by default
 
 st.set_page_config(page_title="Books to Scrape", page_icon="📚", layout="wide")
@@ -50,17 +54,22 @@ st.title("📚 Books to Scrape")
 st.caption("Data scraped from books.toscrape.com, a site built for scraping practice. Prices are fictional.")
 
 if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
-    st.error("Missing configuration. Copy `.env.example` to `.env` and fill in "
-             "`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then restart the app.")
-    st.stop()
-
-try:
-    books = load_books()
-except Exception:
-    # Show a generic message; details could include internal URLs
-    st.error("Could not load books from Supabase. Check the URL and key in `.env` "
-             "and that the table was created with `supabase/schema.sql`.")
-    st.stop()
+    # Demo mode: no Supabase configured, show the committed snapshot instead
+    if not SNAPSHOT.exists():
+        st.error("Missing configuration. Copy `.env.example` to `.env` and fill in "
+                 "`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then restart the app.")
+        st.stop()
+    st.info("**Demo mode:** no Supabase settings found, so this shows the snapshot in "
+            "`data/books_snapshot.csv`. Add a `.env` (see the README) to read the live database.")
+    books = pd.read_csv(SNAPSHOT)
+else:
+    try:
+        books = load_books()
+    except Exception:
+        # Show a generic message; details could include internal URLs
+        st.error("Could not load books from Supabase. Check the URL and key in `.env` "
+                 "and that the table was created with `supabase/schema.sql`.")
+        st.stop()
 
 if books.empty:
     st.info("The database is empty. Run `python scraper/scrape.py` first.")

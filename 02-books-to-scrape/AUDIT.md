@@ -71,6 +71,10 @@ It found one known vulnerability in `pytest` 8.4.2 (PYSEC-2026-1845, a developme
 Live database check (outside the audit prompt): with the publishable key, reading works and insert, update and
 delete are all refused (PostgreSQL error 42501). Re-running the scraper keeps exactly 1,000 rows (no duplicates).
 
+After the audits, a demo snapshot (`data/books_snapshot.csv`) was added so the app can be tried without a Supabase
+account. It contains only the public practice-site data (titles, prices, ratings, categories, links) and was checked
+for secrets before committing.
+
 ## 5. Remaining limitations
 
 - The audit is pattern-based; finding no issues does not prove the project is safe.

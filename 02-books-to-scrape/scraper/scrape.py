@@ -2,6 +2,8 @@
 
 Usage:  python scraper/scrape.py            # scrape everything and save it
         python scraper/scrape.py --dry-run  # scrape and print a summary, save nothing
+        python scraper/scrape.py --dry-run --export-csv data/books_snapshot.csv
+                                            # refresh the offline demo snapshot (no keys needed)
 
 Needs SUPABASE_URL and SUPABASE_SECRET_KEY in a local .env file (see .env.example).
 
@@ -12,6 +14,7 @@ with its category in about 80 requests, instead of opening 1,000 product pages.
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import re
 import sys
@@ -119,9 +122,20 @@ def save(books: list[dict], url: str, key: str) -> None:
     print(f"Saved {len(books)} books to Supabase.")
 
 
+def export_csv(books: list[dict], path: Path) -> None:
+    """Write the books to a CSV file (used for the offline demo snapshot)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(books[0].keys()))
+        writer.writeheader()
+        writer.writerows(books)
+    print(f"Wrote {len(books)} books to {path}.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dry-run", action="store_true", help="scrape but do not save")
+    parser.add_argument("--dry-run", action="store_true", help="scrape but do not save to Supabase")
+    parser.add_argument("--export-csv", metavar="PATH", help="also write the books to a CSV file")
     args = parser.parse_args()
 
     load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -151,8 +165,11 @@ def main() -> None:
     if not unique:
         sys.exit("No books found: the site layout may have changed. Nothing saved.")
 
+    if args.export_csv:
+        export_csv(unique, Path(args.export_csv))
+
     if args.dry_run:
-        print("Dry run: nothing saved. Example row:", unique[0])
+        print("Dry run: nothing saved to Supabase. Example row:", unique[0])
     else:
         save(unique, url, key)
 
