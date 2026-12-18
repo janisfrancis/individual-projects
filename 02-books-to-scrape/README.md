@@ -2,7 +2,8 @@
 
 ![Screenshot of the Books to Scrape app](screenshots/app.png)
 
-**Live version:** [https://books-to-scrape-janis.streamlit.app](https://books-to-scrape-janis.streamlit.app) (Streamlit Community Cloud, demo mode with the data snapshot)
+**Live version:** [https://books-to-scrape-janis.streamlit.app](https://books-to-scrape-janis.streamlit.app) (Streamlit Community Cloud, demo mode with the data snapshot).
+If it has not been visited for a while, Streamlit puts it to sleep: click **"Yes, get this app back up!"** and wait about a minute.
 
 ## Purpose
 
