@@ -101,7 +101,7 @@ The repository's `.gitignore` excludes it; only `.env.example` with placeholders
 python3 -m venv .venv                # Windows: python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-# optional: exact tested versions instead -> pip install -r requirements-lock.txt
+# optional, Python 3.13: exact tested versions -> pip install -r requirements-lock.txt
 ```
 
 **5. Fill the database, then start the app**
@@ -117,7 +117,7 @@ If Streamlit asks for an email address the first time, press Enter to skip. Stop
 **Run the tests (optional):**
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt   # includes requirements.txt
 python -m pytest tests
 ```
 
