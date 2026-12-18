@@ -78,6 +78,7 @@ actually make sure of it. A README is a promise about the code, so I now check w
 - The photo is random per day: you can't choose or skip one.
 - 25 fixed quotes. Data is not synced between computers (on purpose).
 - Not on the Chrome Web Store, so it has to be loaded as an unpacked extension. Only tested in Chrome on macOS.
+- No automated tests in the repository: I tested it in Chrome with a script during development that is not included.
 
 **Assistance**
 

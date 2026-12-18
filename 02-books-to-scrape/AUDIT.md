@@ -53,7 +53,7 @@ in `.env.example`. The real keys exist only in the local, ignored `.env` (owner-
 | 9 | Save errors show only the error type and code, plus a hint | `ef034cd` |
 | 10 | README says titles and covers come from the books.toscrape.com sandbox | `ef034cd` |
 | 3 | This audit record | this commit |
-| 1, 2 | Learning section, AI-assistance statement and references written | `ed558ac` |
+| 1, 2 | Learning section, AI-assistance statement and sources written | `ed558ac` |
 
 ## 4. Re-run result
 
@@ -96,5 +96,6 @@ deployment were added. The same prompt was then run once more in a fresh session
   note that the sandbox content belongs to its owners.
 - **Already handled:** the online app runs in demo mode with **no secrets configured** in Streamlit Cloud. The cloud
   build resolved `app/requirements.txt`, and the live app was opened as an anonymous visitor (1,000 books, no errors).
-- **Recommended to the owner:** rotate the Supabase secret key in the dashboard as cheap insurance, because it was
-  handled on this machine during setup. It never entered Git.
+- **Reviewed, no action taken:** the audit suggested rotating the Supabase secret key as extra insurance. I decided it
+  is not required: the key exists only in the local, ignored `.env`, was never committed, and is not configured in the
+  online app. It can be rotated at any time in the Supabase dashboard.

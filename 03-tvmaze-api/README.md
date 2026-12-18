@@ -92,7 +92,7 @@ address. So I copied only the files and set Git to use GitHub's no-reply address
 - *Popular today* uses TVmaze's popularity score (it has no view counts) and the US schedule plus streaming releases.
 - Watched and followed lists don't sync between devices.
 - The CLI also lists announced episodes without a date and has no season filter.
-- No automated tests: I tested the page and CLI by hand.
+- No automated tests in the repository: I tested the page and CLI by hand and in headless Chrome with a script that is not included.
 - GitHub Pages can't send headers that stop other sites from embedding the page in a frame. The risk is low, since the
   page has no login or payments.
 

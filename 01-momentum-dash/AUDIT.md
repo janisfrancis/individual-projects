@@ -46,7 +46,7 @@ no-reply address.
 | 9 | Changing or clearing the city now deletes the cached weather | `f7e79f7` |
 | 10 | README notes the photo source and licence | `f7e79f7` |
 | 3 | This audit record | this commit |
-| 1, 2 | Learning section, AI-assistance statement and references written | `ed558ac` |
+| 1, 2 | Learning section, AI-assistance statement and sources written | `ed558ac` |
 | 5 | Screenshot retaken with a placeholder name and city; the original image was replaced in the not-yet-pushed history, so it was never published | this commit |
 
 After the fixes the extension was loaded again in Chrome and exercised end to end (name, focus, to-dos,

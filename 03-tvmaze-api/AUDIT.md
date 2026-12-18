@@ -47,7 +47,7 @@ from user input in the CLI (commits `b14c711`, `ecc1e15`).
 | 7 | Clear message on Python older than 3.10 | `a42775c` |
 | 8 | User-Agent names the project | `a42775c` |
 | 1 | This audit record | this commit |
-| 2 | Learning section, AI-assistance statement and references written | `ed558ac` |
+| 2 | Learning section, AI-assistance statement and sources written | `ed558ac` |
 
 The CLI was run again after the fixes in a clean virtual environment and worked.
 
