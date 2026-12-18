@@ -29,7 +29,8 @@ All data comes from the free, public [TVmaze API](https://www.tvmaze.com/api) ov
   `GET /shows/<id>?embed[]=seasons&embed[]=episodes&embed[]=cast&embed[]=nextepisode&embed[]=previousepisode`
 - Extras: `GET /shows/<id>/images`, `GET /shows/<id>/episodes?specials=1`, `GET /people/<id>`,
   `GET /people/<id>/castcredits`, `GET /schedule` and `GET /schedule/web` for *Popular today*.
-- Only episodes with an air date of today or earlier are listed.
+- The web page lists only episodes with an air date of today or earlier. The CLI lists every episode
+  TVmaze has, including announced ones (see Limitations).
 - TVmaze allows about 20 requests per 10 seconds. The page answers a `429 Too Many Requests` by waiting
   3 seconds and trying once more; the CLI retries up to 3 times with growing pauses.
 
@@ -120,6 +121,10 @@ TVmaze data is treated as untrusted:
 - **Tutorials / external code:** <!-- list or "None" -->
 
 ## Data licence
+
+The screenshots contain poster and promo images served by TVmaze; they belong to their respective
+rights holders and are shown only to illustrate the page. They are not covered by this repository's MIT licence.
+
 
 Show and episode data © [TVmaze.com](https://www.tvmaze.com/api), licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The credit stays in the page footer.

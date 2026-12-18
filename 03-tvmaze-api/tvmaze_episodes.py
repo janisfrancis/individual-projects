@@ -9,6 +9,9 @@ import sys
 import time
 from pathlib import Path
 
+if sys.version_info < (3, 10):
+    sys.exit("Python 3.10 or newer is required.")
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -29,7 +32,7 @@ def make_session() -> requests.Session:
         respect_retry_after_header=True,
     )
     session.mount("https://", HTTPAdapter(max_retries=retry))
-    session.headers["User-Agent"] = "episode-lister-demo/1.0"
+    session.headers["User-Agent"] = "tvmaze-episode-finder-student-project/1.0 (+https://github.com/janisfrancis/individual-projects)"
     return session
 
 
