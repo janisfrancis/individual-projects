@@ -63,7 +63,7 @@ cd 03-tvmaze-api
 python3 -m http.server 8000      # then visit http://localhost:8000
 ```
 
-**CLI** (Python 3.10 or newer; dependency: `requests`):
+**CLI** (Python 3.10 or newer; dependencies: `requests`, `urllib3`):
 
 ```bash
 cd 03-tvmaze-api
