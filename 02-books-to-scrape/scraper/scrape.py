@@ -111,8 +111,11 @@ def save(books: list[dict], url: str, key: str) -> None:
         for start in range(0, len(books), BATCH_SIZE):
             batch = books[start:start + BATCH_SIZE]
             client.table("books").upsert(batch, on_conflict="product_url").execute()
-    except Exception as error:  # the message names the problem, never the key
-        sys.exit(f"Could not save to Supabase ({type(error).__name__}): {error}")
+    except Exception as error:
+        # Print only the error type and code: full messages can contain response details.
+        code = getattr(error, "code", None)
+        sys.exit(f"Could not save to Supabase ({type(error).__name__}{f', code {code}' if code else ''}). "
+                 "Check SUPABASE_URL and SUPABASE_SECRET_KEY in .env and that schema.sql was run.")
     print(f"Saved {len(books)} books to Supabase.")
 
 

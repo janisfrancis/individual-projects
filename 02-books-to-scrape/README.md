@@ -17,7 +17,8 @@ web app reads the database and lets you search, filter, sort and compare the boo
 
 ## Data collection
 
-- **Source:** books.toscrape.com: 1,000 books in 50 categories. The prices and ratings are made up by the site.
+- **Source:** books.toscrape.com: 1,000 books in 50 categories. It is a sandbox built for scraping practice;
+  the prices and ratings are made up, and the titles and cover images shown in the app come from that site.
 - **How:** `scraper/scrape.py` uses `requests` to download pages and `BeautifulSoup` to read the HTML.
   1. The home page sidebar lists all 50 categories.
   2. For each category it reads every listing page (20 books per page) and follows the **next** link.
@@ -58,13 +59,13 @@ web app reads the database and lets you search, filter, sort and compare the boo
 
 ## Setup
 
-Requires Python 3.10 or newer, Git, an internet connection and a free [Supabase](https://supabase.com) account.
+Requires Python 3.10 or newer (tested with Python 3.13), Git, an internet connection and a free [Supabase](https://supabase.com) account.
 Dependencies (in `requirements.txt`): `requests`, `beautifulsoup4`, `supabase`, `python-dotenv`, `streamlit`, `pandas`.
 
 **1. Get the code**
 
 ```bash
-git clone <repository-url> individual-projects
+git clone https://github.com/janisfrancis/individual-projects.git
 cd individual-projects/02-books-to-scrape
 ```
 
@@ -100,6 +101,7 @@ The repository's `.gitignore` excludes it; only `.env.example` with placeholders
 python3 -m venv .venv                # Windows: python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+# optional: exact tested versions instead -> pip install -r requirements-lock.txt
 ```
 
 **5. Fill the database, then start the app**
@@ -111,6 +113,13 @@ streamlit run app/app.py           # opens the interface at http://localhost:850
 ```
 
 If Streamlit asks for an email address the first time, press Enter to skip. Stop the app with Ctrl+C.
+
+**Run the tests (optional):**
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
 
 ## Learning
 
@@ -132,8 +141,9 @@ If Streamlit asks for an email address the first time, press Enter to skip. Stop
 - **Site quirk:** books.toscrape.com has categories called "Add a comment" and "Default". They are kept as the site lists them.
 - **No schedule:** the scraper runs when you start it; there is no automatic refresh.
 - **Needs your own Supabase project** to run end to end (the free plan is enough). The app is not deployed online.
-- **No automated test suite:** the app was checked with Streamlit's `AppTest` (every filter and sort order,
-  no-match searches, an empty table, missing or wrong keys) and by hand.
+- **Tests are small:** `tests/test_parse.py` covers parsing one book listing (fields, garbled `£`, unknown rating,
+  missing price). The app itself was checked with Streamlit's `AppTest` (every filter and sort order, no-match
+  searches, an empty table, missing or wrong keys) and by hand; those checks are not part of the repository.
 - **AI tools:** Claude Code (Anthropic) was used to plan the structure, write and review the scraper, app and schema,
   and run the security audit. <!-- TODO: adjust to describe your own part honestly -->
 - **Tutorials / external code:** <!-- TODO: e.g. course material, BeautifulSoup and Streamlit documentation, or "None" -->
