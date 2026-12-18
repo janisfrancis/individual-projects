@@ -9,7 +9,7 @@ Sanitized record of the audit run before publishing this project. It contains no
 This is the only project that uses credentials (Supabase), so the audit focused on keeping keys out of Git and
 limiting what each key can do. Before the audit, a code review had already found one real issue: the app loaded the
 whole `.env`, including the secret key, into its environment. It now reads only the URL and the publishable key
-(commit `dd21df1`).
+(commit `4183cff`).
 
 ## 1. What was checked
 
@@ -46,19 +46,19 @@ in `.env.example`. The real keys exist only in the local, ignored `.env` (owner-
 
 | # | Fix | Commit |
 |---|-----|--------|
-| 4 | Real clone URL | `f6207d3` |
-| 6 | `requirements-lock.txt` with the exact tested versions | `f6207d3` |
-| 7 | README states it was tested with Python 3.13 | `f6207d3` |
-| 8 | `tests/test_parse.py` (4 pytest tests for parsing a listing) and `requirements-dev.txt` | `f6207d3` |
-| 9 | Save errors show only the error type and code, plus a hint | `f6207d3` |
-| 10 | README says titles and covers come from the books.toscrape.com sandbox | `f6207d3` |
+| 4 | Real clone URL | `ef034cd` |
+| 6 | `requirements-lock.txt` with the exact tested versions | `ef034cd` |
+| 7 | README states it was tested with Python 3.13 | `ef034cd` |
+| 8 | `tests/test_parse.py` (4 pytest tests for parsing a listing) and `requirements-dev.txt` | `ef034cd` |
+| 9 | Save errors show only the error type and code, plus a hint | `ef034cd` |
+| 10 | README says titles and covers come from the books.toscrape.com sandbox | `ef034cd` |
 | 3 | This audit record | this commit |
 | 1, 2 | Learning and assistance written by me | <!-- TODO: commit hash after writing them --> |
 
 ## 4. Re-run result
 
 Run 2 (fresh session, same prompt) confirmed no secrets in files or history, all ignore rules working, the app
-using only the URL and publishable key, and all run-1 fixes in place. It raised small new points, handled in `8272cc9`:
+using only the URL and publishable key, and all run-1 fixes in place. It raised small new points, handled in `f754b81`:
 
 - `requirements-dev.txt` did not include the app requirements → now starts with `-r requirements.txt`
 - lock file made on Python 3.13 only → marked as such in the README and the file header

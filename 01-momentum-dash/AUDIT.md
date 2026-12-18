@@ -40,14 +40,14 @@ no-reply address.
 
 | # | Fix | Commit |
 |---|-----|--------|
-| 4 | `<meta name="referrer" content="no-referrer">` for the page and `referrerPolicy` on the photo request; README states exactly what is sent | `eb569cb` |
-| 7 | Corrected the `quotes.js` header | `eb569cb` |
-| 8 | Added "independent learning project, not affiliated with or endorsed by Momentum" | `eb569cb` |
-| 9 | Changing or clearing the city now deletes the cached weather | `eb569cb` |
-| 10 | README notes the photo source and licence | `eb569cb` |
+| 4 | `<meta name="referrer" content="no-referrer">` for the page and `referrerPolicy` on the photo request; README states exactly what is sent | `f7e79f7` |
+| 7 | Corrected the `quotes.js` header | `f7e79f7` |
+| 8 | Added "independent learning project, not affiliated with or endorsed by Momentum" | `f7e79f7` |
+| 9 | Changing or clearing the city now deletes the cached weather | `f7e79f7` |
+| 10 | README notes the photo source and licence | `f7e79f7` |
 | 3 | This audit record | this commit |
 | 1, 2 | Learning and assistance written by me | <!-- TODO: commit hash after writing them --> |
-| 5 | <!-- TODO: "kept deliberately" or "retaken with a placeholder name" --> | |
+| 5 | Screenshot retaken with a placeholder name and city; the original image was replaced in the not-yet-pushed history, so it was never published | this commit |
 
 After the fixes the extension was loaded again in Chrome and exercised end to end (name, focus, to-dos,
 settings, photo, weather, persistence after restart) with no page errors.
@@ -60,7 +60,7 @@ Run 2 (fresh session, same prompt) confirmed:
 - all run-1 fixes in place.
 
 It flagged again only the items that need my own writing (Learning, assistance lines) and this file, plus the
-screenshot decision. It recommended stating which features need network access, which was added in `e11f630`.
+screenshot decision (resolved: retaken with a placeholder name). It recommended stating which features need network access, which was added in `3ec49e7`.
 
 ## 5. Remaining limitations
 

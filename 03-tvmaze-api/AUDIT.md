@@ -8,7 +8,7 @@ Sanitized record of the audit run before publishing this project. It contains no
 
 Before the audit, a separate security review of the code fixed several issues: unchecked `javascript:` links from
 API data, missing `noreferrer`, unvalidated `localStorage`, no Content Security Policy, and cache file names built
-from user input in the CLI (commits `31cab34`, `2b420d0`).
+from user input in the CLI (commits `b14c711`, `ecc1e15`).
 
 ## 1. What was checked
 
@@ -41,11 +41,11 @@ from user input in the CLI (commits `31cab34`, `2b420d0`).
 
 | # | Fix | Commit |
 |---|-----|--------|
-| 3 | README distinguishes the web page (aired only) from the CLI (all episodes) | `2bce8d3` |
-| 4 | README credits the poster images to their rights holders, outside the MIT licence | `2bce8d3` |
-| 5 | `urllib3` added to `requirements.txt` and the README | `2bce8d3`, `4d42f26` |
-| 7 | Clear message on Python older than 3.10 | `2bce8d3` |
-| 8 | User-Agent names the project | `2bce8d3` |
+| 3 | README distinguishes the web page (aired only) from the CLI (all episodes) | `a42775c` |
+| 4 | README credits the poster images to their rights holders, outside the MIT licence | `a42775c` |
+| 5 | `urllib3` added to `requirements.txt` and the README | `a42775c`, `6acf36b` |
+| 7 | Clear message on Python older than 3.10 | `a42775c` |
+| 8 | User-Agent names the project | `a42775c` |
 | 1 | This audit record | this commit |
 | 2 | Learning and assistance written by me | <!-- TODO: commit hash after writing them --> |
 
@@ -59,7 +59,7 @@ Run 2 (fresh session, same prompt) confirmed:
 - all run-1 fixes in place.
 
 It flagged again the items that need my own writing (Learning, assistance) and this file. One new minor point
-(the README listed only `requests`) was fixed in `4d42f26`.
+(the README listed only `requests`) was fixed in `6acf36b`.
 
 ## 5. Remaining limitations
 
