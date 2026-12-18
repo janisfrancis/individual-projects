@@ -53,23 +53,25 @@ def load_books() -> pd.DataFrame:
 st.title("📚 Books to Scrape")
 st.caption("Data scraped from books.toscrape.com, a site built for scraping practice. Prices are fictional.")
 
-if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
-    # Demo mode: no Supabase configured, show the committed snapshot instead
+def load_snapshot(reason: str) -> pd.DataFrame:
+    """Demo mode: show the committed snapshot instead of the live database."""
     if not SNAPSHOT.exists():
-        st.error("Missing configuration. Copy `.env.example` to `.env` and fill in "
-                 "`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then restart the app.")
+        st.error("No data available: Supabase is not configured or not reachable, and "
+                 "`data/books_snapshot.csv` is missing. See the README for setup.")
         st.stop()
-    st.info("**Demo mode:** no Supabase settings found, so this shows the snapshot in "
-            "`data/books_snapshot.csv`. Add a `.env` (see the README) to read the live database.")
-    books = pd.read_csv(SNAPSHOT)
+    st.info(f"**Demo mode:** {reason} This page shows the saved snapshot in `data/books_snapshot.csv` "
+            "(1,000 books from one scrape).")
+    return pd.read_csv(SNAPSHOT)
+
+
+if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
+    books = load_snapshot("no Supabase settings are configured (a local `.env` or the app's secrets).")
 else:
     try:
         books = load_books()
     except Exception:
-        # Show a generic message; details could include internal URLs
-        st.error("Could not load books from Supabase. Check the URL and key in `.env` "
-                 "and that the table was created with `supabase/schema.sql`.")
-        st.stop()
+        # e.g. a wrong key, or a free Supabase project that was paused; details are not shown
+        books = load_snapshot("the live Supabase database could not be reached.")
 
 if books.empty:
     st.info("The database is empty. Run `python scraper/scrape.py` first.")
