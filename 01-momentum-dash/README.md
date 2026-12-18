@@ -73,8 +73,8 @@ Network access is only needed for the optional photo (`picsum.photos`) and weath
 4. Click **Load unpacked** and select the `01-momentum-dash` folder.
 5. Open a new tab. Chrome may ask whether to keep the changed new tab page: choose **Keep it**.
 
-To preview without installing, open `newtab.html` directly in the browser; data is then kept
-in `localStorage`.
+To preview without installing, open `newtab.html` directly in the browser, or use the online preview at
+https://janisfrancis.github.io/individual-projects/01-momentum-dash/newtab.html. Data is then kept in that browser's `localStorage`.
 
 **Permissions:** only `storage` (to save your data). No `host_permissions`: the Picsum image is
 loaded as a normal image, and Open-Meteo allows cross-origin requests from any origin (CORS),

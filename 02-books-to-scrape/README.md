@@ -2,6 +2,8 @@
 
 ![Screenshot of the Books to Scrape app](screenshots/app.png)
 
+**Live version:** [https://books-to-scrape-janis.streamlit.app](https://books-to-scrape-janis.streamlit.app) (Streamlit Community Cloud, demo mode with the data snapshot)
+
 ## Purpose
 
 A Python scraper collects all 1,000 books listed on [books.toscrape.com](https://books.toscrape.com),
@@ -177,7 +179,8 @@ though it never used it. Now it reads only the two values it needs. Lesson: "not
   disappeared from the site.
 - **Site quirk:** books.toscrape.com has categories called "Add a comment" and "Default". They are kept as the site lists them.
 - **No schedule:** the scraper runs when you start it; there is no automatic refresh.
-- **Needs your own Supabase project** to run end to end (the free plan is enough). The app is not deployed online.
+- **Needs your own Supabase project** to run end to end (the free plan is enough). The online version runs in demo mode.
+- **Free Supabase projects pause after a period without use.** The app then falls back to the snapshot and says so, instead of failing.
 - **Tests are small:** `tests/test_parse.py` covers parsing one book listing (fields, garbled `£`, unknown rating,
   missing price). The app itself was checked with Streamlit's `AppTest` (every filter and sort order, no-match
   searches, an empty table, missing or wrong keys) and by hand; those checks are not part of the repository.

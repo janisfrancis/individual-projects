@@ -8,6 +8,8 @@ Originally developed in its own repository,
 [janisfrancis/TVMaze-Episode-Finder](https://github.com/janisfrancis/TVMaze-Episode-Finder),
 which holds the full commit history. This folder is the submitted copy.
 
+**Live version:** [https://janisfrancis.github.io/individual-projects/03-tvmaze-api/](https://janisfrancis.github.io/individual-projects/03-tvmaze-api/) (GitHub Pages)
+
 ## Purpose
 
 Search any TV series and see every episode that has aired, grouped by season. There are two parts:

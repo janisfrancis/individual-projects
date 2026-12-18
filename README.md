@@ -10,6 +10,14 @@ and an `AUDIT.md` recording the pre-publication audit.
 | 2 | [Books to Scrape](02-books-to-scrape/) | Scrapes book data from books.toscrape.com, stores it in a database and shows it in an interface | Python, Supabase (PostgreSQL), Streamlit | Supabase `books` table |
 | 3 | [TVmaze API](03-tvmaze-api/) | Searches TV series and lists aired episodes by season using the public TVmaze API | HTML/JS web page + Python CLI | Browser `localStorage`; 24 h file cache for the CLI |
 
+## Try them online
+
+| Project | Live link | Note |
+|---|---|---|
+| Momentum Dash | [Preview of the new-tab page](https://janisfrancis.github.io/individual-projects/01-momentum-dash/newtab.html) | As a web page; install it in Chrome for the real new-tab experience |
+| Books to Scrape | [https://books-to-scrape-janis.streamlit.app](https://books-to-scrape-janis.streamlit.app) | Streamlit Community Cloud, shows the data snapshot |
+| TVmaze API | [Episode Finder](https://janisfrancis.github.io/individual-projects/03-tvmaze-api/) | GitHub Pages |
+
 ## Repository layout
 
 ```
