@@ -7,7 +7,7 @@ and an `AUDIT.md` recording the pre-publication audit.
 | # | Project | What it does | Stack | Data stored in |
 |---|---------|--------------|-------|----------------|
 | 1 | [Momentum Dash replica](01-momentum-dash/) | Chrome extension that replaces the new tab page with a personal dashboard | HTML, CSS, JavaScript (Manifest V3) | `chrome.storage` in the browser |
-| 2 | [Books to Scrape](02-books-to-scrape/) | Scrapes book data from books.toscrape.com, stores it in a database and shows it in an interface | Python, SQLite, Streamlit | Local SQLite file (rebuilt by the scraper) |
+| 2 | [Books to Scrape](02-books-to-scrape/) | Scrapes book data from books.toscrape.com, stores it in a database and shows it in an interface | Python, Supabase (PostgreSQL), Streamlit | Supabase `books` table |
 | 3 | [TVmaze API](03-tvmaze-api/) | Searches TV series and lists aired episodes by season using the public TVmaze API | HTML/JS web page + Python CLI | Browser `localStorage`; 24 h file cache for the CLI |
 
 ## Repository layout
@@ -15,6 +15,7 @@ and an `AUDIT.md` recording the pre-publication audit.
 ```
 .
 ├── README.md               ← this file
+├── LICENSE                 ← MIT
 ├── .gitignore              ← shared exclusions (secrets, caches, generated data)
 ├── 01-momentum-dash/
 │   ├── README.md
@@ -32,9 +33,12 @@ and an `AUDIT.md` recording the pre-publication audit.
 
 ## Security principles used across the projects
 
-- **No secrets needed to run anything.** All three projects use data sources that require no
-  API key (books.toscrape.com, TVmaze, local browser storage), so there are no credentials to leak.
-- **Generated data is not committed.** Databases and caches are rebuilt locally and excluded in `.gitignore`.
+- **Secrets only where needed.** Only Books to Scrape uses keys (Supabase). They live in a local
+  `.env` file that `.gitignore` excludes; the repo contains only `.env.example` with placeholders.
+- **Least privilege.** The Books to Scrape app reads with the publishable key, and Row Level Security
+  allows it only to read. The secret key that can write is used only by the scraper on your machine.
+- **No keys for the rest.** The extension stores data in the browser, and TVmaze needs no API key.
+- **Generated data is not committed.** Caches and local files are excluded in `.gitignore`.
 - **Each project was audited before publication** using the course audit prompt; findings,
   fixes and the re-check are recorded in each project's `AUDIT.md`.
 
@@ -43,5 +47,9 @@ and an `AUDIT.md` recording the pre-publication audit.
 Each project's README has full setup steps. In short:
 
 - **Momentum Dash:** `chrome://extensions` → enable Developer mode → *Load unpacked* → select `01-momentum-dash/`.
-- **Books to Scrape:** `cd 02-books-to-scrape && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`, then run the scraper and the app (see its README).
+- **Books to Scrape:** `cd 02-books-to-scrape && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`, copy `.env.example` to `.env` with your Supabase keys, then run the scraper and the app (see its README).
 - **TVmaze API:** open `03-tvmaze-api/index.html` in a browser, or run `python3 03-tvmaze-api/tvmaze_episodes.py "show name"`.
+
+## Licence
+
+Code: [MIT](LICENSE). TVmaze data: CC BY-SA 4.0 (see the TVmaze project).

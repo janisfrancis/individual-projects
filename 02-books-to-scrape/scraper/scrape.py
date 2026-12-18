@@ -1,5 +1,6 @@
-"""Scrape books.toscrape.com into a local SQLite database (data/books.db).
+"""Scrape books.toscrape.com into the Supabase `books` table.
 
 Usage:  python scraper/scrape.py
-TODO: implement fetching, parsing and saving.
+Needs SUPABASE_URL and SUPABASE_SECRET_KEY in a local .env file (see .env.example).
+TODO: implement fetching, parsing and upserting.
 """
