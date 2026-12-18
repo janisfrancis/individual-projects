@@ -1,0 +1,2 @@
+# Streamlit Community Cloud looks for requirements next to the entry file; reuse the project list.
+-r ../requirements.txt
