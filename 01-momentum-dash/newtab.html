@@ -2,15 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New Tab</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <div id="clock"></div>
-    <h1 id="greeting"></h1>
+  <!-- Background photo is faded in on top of a time-of-day gradient (set on <body>) -->
+  <div id="bg" aria-hidden="true"></div>
+  <div id="shade" aria-hidden="true"></div>
+
+  <header class="top">
+    <div id="weather" class="weather" hidden>
+      <span id="weather-temp" class="weather-temp"></span>
+      <span id="weather-desc" class="weather-desc"></span>
+      <span id="weather-place" class="weather-place"></span>
+    </div>
+  </header>
+
+  <main class="center">
+    <div id="clock" class="clock" aria-live="off"></div>
+    <h1 id="greeting" class="greeting"></h1>
+
+    <!-- First run: ask for a name -->
+    <form id="name-form" class="prompt" hidden>
+      <label for="name-input" class="prompt-label">Hello, what's your name?</label>
+      <input id="name-input" class="line-input" type="text" maxlength="40" autocomplete="off" required>
+    </form>
+
+    <!-- Main focus for today -->
+    <section id="focus" class="focus" hidden>
+      <form id="focus-form" class="prompt">
+        <label for="focus-input" class="prompt-label">What is your main focus for today?</label>
+        <input id="focus-input" class="line-input" type="text" maxlength="120" autocomplete="off" required>
+      </form>
+      <div id="focus-view" class="focus-view" hidden>
+        <p class="focus-title">Today</p>
+        <div class="focus-row">
+          <input id="focus-done" type="checkbox" aria-label="Mark focus as done">
+          <span id="focus-text" class="focus-text"></span>
+          <button id="focus-clear" class="icon-btn" type="button" aria-label="Clear focus" title="Clear focus">&times;</button>
+        </div>
+      </div>
+    </section>
   </main>
-  <!-- Extensions (Manifest V3) block inline scripts, so all JS lives in newtab.js -->
+
+  <footer class="bottom">
+    <button id="settings-toggle" class="text-btn" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+
+    <figure id="quote" class="quote">
+      <blockquote id="quote-text"></blockquote>
+      <figcaption id="quote-author"></figcaption>
+    </figure>
+
+    <button id="todo-toggle" class="text-btn" type="button" aria-expanded="false" aria-controls="todo-panel">Todo</button>
+  </footer>
+
+  <a id="photo-credit" class="photo-credit" href="https://picsum.photos/" target="_blank" rel="noopener noreferrer" hidden>Photo: Lorem Picsum</a>
+
+  <!-- Settings panel -->
+  <section id="settings-panel" class="panel panel-left" hidden aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <form id="settings-form">
+      <label for="set-name">Name</label>
+      <input id="set-name" type="text" maxlength="40" autocomplete="off">
+
+      <label for="set-city">City for weather (leave empty to turn off)</label>
+      <input id="set-city" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Lisbon">
+
+      <label class="check"><input id="set-24h" type="checkbox"> 24-hour clock</label>
+      <label class="check"><input id="set-photo" type="checkbox"> Daily background photo</label>
+
+      <div class="panel-actions">
+        <button type="submit" class="btn">Save</button>
+        <span id="settings-status" class="status" role="status"></span>
+      </div>
+    </form>
+    <button id="reset-data" class="link-btn" type="button">Delete all my data</button>
+  </section>
+
+  <!-- To-do panel -->
+  <section id="todo-panel" class="panel panel-right" hidden aria-labelledby="todo-title">
+    <h2 id="todo-title">Todo</h2>
+    <ul id="todo-list" class="todo-list"></ul>
+    <p id="todo-empty" class="muted">No to-dos yet.</p>
+    <form id="todo-form">
+      <label for="todo-input" class="visually-hidden">New to-do</label>
+      <input id="todo-input" type="text" maxlength="200" autocomplete="off" placeholder="New to-do" required>
+    </form>
+  </section>
+
+  <!-- Manifest V3 blocks inline scripts, so all JS lives in separate files -->
+  <script src="quotes.js"></script>
   <script src="newtab.js"></script>
 </body>
 </html>
