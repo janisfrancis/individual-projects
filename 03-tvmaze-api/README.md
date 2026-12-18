@@ -96,8 +96,9 @@ TVmaze data is treated as untrusted:
 
 ## Learning
 
-**From the example to my version.** This project started as a small script that printed a show's episodes. It grew
-into a web page where you can browse seasons, track watched episodes, follow shows and explore the cast. The biggest
+**From the example to my version.** The basic task was to fetch a show's episodes from the API, which is
+what the Python CLI still does. The web page goes further: you can browse seasons, track watched episodes, follow
+shows and explore the cast. The biggest
 early lesson came from reading the API documentation properly. With `embed[]=` a whole series (seasons, episodes,
 cast, next episode) arrives in **one** request instead of one per season. That made the page faster and kept it well
 inside TVmaze's rate limit.
