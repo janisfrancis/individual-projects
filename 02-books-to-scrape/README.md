@@ -123,13 +123,31 @@ python -m pytest tests
 
 ## Learning
 
-<!-- TODO: write 3–5 sentences in your own words. Real challenges from building this you could pick from:
-  - Prices showed as "Â£51.77" until the page was decoded as UTF-8.
-  - Getting each book's category cheaply: walking category pages (~80 requests) instead of 1,000 product pages.
-  - Supabase keys: why the secret key stays in the scraper and the app only gets a read-only key (Row Level Security).
-  - Supabase returns at most 1,000 rows per request, so the app reads page by page.
-  - Re-running the scraper without duplicates: product_url is unique and the scraper upserts.
--->
+**From the example to my version.** The assignment was "collect, store, present". The real work was in the decisions
+between those three words. Where should the data live? I first planned a local SQLite file: no keys, and easy to
+reproduce. I switched to Supabase because a hosted database is the realistic setup and was the course's
+recommendation. That meant handling real credentials safely, which became the most instructive part of the project.
+
+**Main challenge: keys and least privilege.** Supabase gives two kinds of keys. The *secret* key bypasses all access
+rules; the *publishable* key is meant to be public. I set up the table so the publishable key can only read (Row Level
+Security with a `SELECT`-only policy, plus revoking write rights as a second layer). Only the scraper, on my machine,
+uses the secret key. I tested this: with the publishable key, insert, update and delete are all refused. A code
+review then found that the app still loaded the *whole* `.env` file into its environment, secret key included, even
+though it never used it. Now it reads only the two values it needs. Lesson: "not using" a secret is not the same as
+"not having access to" it.
+
+**Other barriers and what I learned**
+- **Encoding:** prices first appeared as `Â£51.77`. The page is UTF-8 but was decoded with the wrong character set.
+  Setting the encoding explicitly fixed it, and a test now covers it.
+- **Efficient scraping:** each book's category is only on its product page (1,000 requests). Walking the 50
+  category pages instead gives the same data in about 80 requests, with a pause between them to be polite to the site.
+- **Re-runs:** the product URL is unique and the scraper *upserts*, so running it twice updates rows instead of duplicating them.
+- **Platform limits:** Supabase returns at most 1,000 rows per request, so the app reads page by page.
+- **Tooling surprise:** the Supabase command line shows the secret key masked. Copying that output produced a
+  broken key. I learned to check that a value is the real thing without ever printing it.
+- **Reproducibility:** following my own README in a fresh copy showed that the minimum library versions I had
+  listed did not actually work. A dependency scan (`pip-audit`) also found a known vulnerability in the test tool.
+  Both were fixed, and the exact tested versions are now recorded.
 
 ## Limitations and assistance
 
@@ -144,6 +162,21 @@ python -m pytest tests
 - **Tests are small:** `tests/test_parse.py` covers parsing one book listing (fields, garbled `£`, unknown rating,
   missing price). The app itself was checked with Streamlit's `AppTest` (every filter and sort order, no-match
   searches, an empty table, missing or wrong keys) and by hand; those checks are not part of the repository.
-- **AI tools:** Claude Code (Anthropic) was used to plan the structure, write and review the scraper, app and schema,
-  and run the security audit. <!-- TODO: adjust to describe your own part honestly -->
-- **Tutorials / external code:** <!-- TODO: e.g. course material, BeautifulSoup and Streamlit documentation, or "None" -->
+- **AI tools:** I used Claude Code (Anthropic) as a coding assistant. I made the design decisions (Supabase instead of
+  SQLite, key separation, read-only app, the interface), and reviewed the audit findings and which to act on. Claude
+  Code planned the structure, wrote and reviewed the scraper, app, schema and tests, set up the Supabase project, ran
+  the audits and drafted this README.
+- **External code:** none copied. The libraries used are listed in `requirements.txt`.
+- **Documentation and best practices the implementation follows** (also good further reading):
+  - [Beautiful Soup documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/),
+    [Requests](https://requests.readthedocs.io/en/latest/),
+    [urllib3 `Retry`](https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html)
+  - Supabase: [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security),
+    [API keys](https://supabase.com/docs/guides/api/api-keys),
+    [Python client](https://supabase.com/docs/reference/python/introduction)
+  - PostgreSQL: [`INSERT … ON CONFLICT` (upsert)](https://www.postgresql.org/docs/current/sql-insert.html)
+  - Streamlit: [Caching](https://docs.streamlit.io/develop/concepts/architecture/caching),
+    [App testing (`AppTest`)](https://docs.streamlit.io/develop/api-reference/app-testing)
+  - [OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html),
+    [pip-audit](https://github.com/pypa/pip-audit)
+  - [books.toscrape.com](https://books.toscrape.com/), the practice site itself

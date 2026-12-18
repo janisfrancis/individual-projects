@@ -50,6 +50,13 @@ Each project's README has full setup steps. In short:
 - **Books to Scrape:** `cd 02-books-to-scrape && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt`, copy `.env.example` to `.env` with your Supabase keys, then run the scraper and the app (see its README).
 - **TVmaze API:** open `03-tvmaze-api/index.html` in a browser, or run `python3 03-tvmaze-api/tvmaze_episodes.py "show name"`.
 
+## Repository practices: references
+
+- [GitHub's `.gitignore` templates](https://github.com/github/gitignore) (basis for the shared `.gitignore`)
+- [GitHub: removing sensitive data from a repository](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
+- [OWASP Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)
+- [Make a README](https://www.makeareadme.com/)
+
 ## Licence
 
 Code: [MIT](LICENSE). TVmaze data: CC BY-SA 4.0 (see the TVmaze project).

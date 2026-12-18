@@ -93,19 +93,27 @@ so the extension does not need access to any website.
 
 ## Learning
 
-<!-- TODO (student, in your own words): what you learned, one challenge you hit, and how you
-approached it. Real challenges from building this, pick one or more:
-1. Manifest V3 blocks inline <script> and onclick="..." attributes, so all JavaScript had to move
-   to separate files and use addEventListener.
-2. chrome.storage does not exist when newtab.html is opened as a plain file, so a small wrapper
-   falls back to localStorage. This made previewing and screenshotting possible.
-3. Weather needs two API calls (city -> coordinates -> forecast), and the results have to be
-   checked before use; a 30-minute cache avoids calling the API on every new tab.
-4. Showing user input safely: using textContent instead of innerHTML so a name like
-   <img src=x onerror=...> is shown as text and never runs.
-5. Making the focus reset at midnight: storing the date with the focus and comparing it with
-   today, also while a tab stays open past midnight.
--->
+**From the example to my version.** Momentum looks simple, but it does a lot: photos, weather, quotes, focus,
+to-dos, sync and accounts. My first decision was scope: keep the features that define the experience (clock,
+greeting, daily focus, to-dos, quote, photo, weather) and drop what needs a server or an account. Everything is
+local, and the only outside services are ones that need no API key. Keys hidden in a browser extension are not
+secret: anyone can open the extension's files and read them.
+
+**Main challenge: Manifest V3 rules and safe rendering.** The extension page blocked my first instinct, inline
+`<script>` and `onclick` attributes. I learned this is Chrome's Content Security Policy for extensions, so all code
+moved into separate files using `addEventListener`. In the same way, I learned to treat everything typed by the user,
+or returned by an API, as untrusted. It is written with `textContent`, never `innerHTML`. Typing
+`<img src=x onerror=alert(1)>` as the name showed it as plain text, which proved the point.
+
+**Other things I had to work out**
+- `chrome.storage` does not exist when `newtab.html` is opened as a normal file, so a small storage wrapper falls
+  back to `localStorage`. This made previewing and screenshots possible.
+- The "focus for today" has to reset at midnight, even while a tab stays open, so it is stored together with its date.
+- Weather needs two calls (city → coordinates → forecast). A 30-minute cache stops every new tab from calling the API.
+- Testing an extension automatically was harder than testing a web page: this Chrome version ignored the usual
+  command-line flag for loading extensions, so the test loads it through Chrome's DevTools protocol instead.
+- The audit found that my README promised "no referrer is sent" while the photo request did not enforce it. Lesson:
+  documentation is a claim about the code, and claims have to be checked like code.
 
 ## Limitations and assistance
 
@@ -124,9 +132,18 @@ approached it. Real challenges from building this, pick one or more:
 
 **Assistance**
 
-- **AI tools:** Claude Code (Anthropic) was used to write most of the code (HTML, CSS, JavaScript),
-  generate the icons, test the extension in headless Chrome and draft this README.
-  <!-- TODO: adjust to describe your own part honestly -->
-- **Tutorials / external code:** <!-- TODO: list any tutorials or docs you used (e.g. Chrome
-  extension docs, Open-Meteo docs), or write "None". --> No external libraries or copied code.
-  APIs used: Lorem Picsum and Open-Meteo (see Data collection).
+- **AI tools:** I used Claude Code (Anthropic) as a coding assistant. I decided the scope, features, storage approach
+  and privacy rules, and reviewed the audit findings and which to act on. Claude Code wrote most of the code (HTML,
+  CSS, JavaScript), generated the icons, tested the extension in headless Chrome, ran the audits and drafted this README.
+- **External code:** none. No libraries, frameworks or copied code; the APIs used are Lorem Picsum and Open-Meteo.
+- **Documentation and best practices the implementation follows** (also good further reading):
+  - Chrome for Developers: [What is Manifest V3](https://developer.chrome.com/docs/extensions/develop/migrate/what-is-mv3),
+    [Override Chrome pages](https://developer.chrome.com/docs/extensions/develop/ui/override-chrome-pages),
+    [chrome.storage](https://developer.chrome.com/docs/extensions/reference/api/storage),
+    [Extension Content Security Policy](https://developer.chrome.com/docs/extensions/reference/manifest/content-security-policy),
+    [Stay secure](https://developer.chrome.com/docs/extensions/develop/security-privacy/stay-secure)
+  - [Open-Meteo forecast API](https://open-meteo.com/en/docs) and [geocoding API](https://open-meteo.com/en/docs/geocoding-api); [Lorem Picsum](https://picsum.photos/)
+  - [OWASP XSS Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+  - MDN: [textContent](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent),
+    [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy),
+    [rel="noopener"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/noopener)

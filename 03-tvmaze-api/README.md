@@ -96,18 +96,31 @@ TVmaze data is treated as untrusted:
 
 ## Learning
 
-<!-- TODO (in your own words): what you learned, one challenge you hit, and how you approached it.
-     Possible challenges to write about (from the code and commit history):
-     1. Getting a whole series in one request with `embed[]=` instead of one request per season, and
-        what that taught you about reading API documentation.
-     2. Dates and time zones: deciding which episodes count as "aired" (air date vs. `airstamp`),
-        and why the next-episode countdown uses the visitor's local date.
-     3. Staying inside TVmaze's rate limit: the Following list loads one show at a time, and both the
-        page and the CLI handle 429 answers (retry/backoff in Python with urllib3 `Retry`).
-     4. Treating API data as untrusted: summaries arrive as HTML, so you render plain text only
-        (XSS), and add a Content Security Policy.
-     5. Product decisions: adding and then removing the hide-spoilers mode (commit 26104bb), or
-        ranking *Popular today* by TVmaze's "weight" because there are no view counts. -->
+**From the example to my version.** This project started as a small script that printed a show's episodes. It grew
+into a web page where you can browse seasons, track watched episodes, follow shows and explore the cast. The biggest
+early lesson came from reading the API documentation properly. With `embed[]=` a whole series (seasons, episodes,
+cast, next episode) arrives in **one** request instead of one per season. That made the page faster and kept it well
+inside TVmaze's rate limit.
+
+**Main challenge: treating API data as untrusted.** I first assumed data from a public API is safe to display. The
+security review showed it is not. Episode summaries arrive as HTML, and a link field could in principle contain a
+`javascript:` URL that runs code when clicked. I learned to:
+- parse summaries into an inert document and show only their text;
+- accept only `http(s)` links;
+- validate everything read back from `localStorage` and the address bar;
+- add a Content Security Policy that only allows the page's own script and TVmaze.
+
+The CSP taught me a practical trade-off. Allowing the inline script by its hash is strict, but every edit to the
+script changes the hash, so the README explains how to update it.
+
+**Other things I learned**
+- **Asynchronous bugs are real:** if you switch shows quickly, a slow older response could overwrite the newer page.
+  A simple "is this still the current request?" check fixed it.
+- **Dates:** deciding what counts as "aired" (air date vs. exact timestamp) and showing countdowns in the visitor's local time.
+- **Defensive file handling in the CLI:** cache file names were built from the search text, which could escape the
+  cache folder on Windows. Hashing the request into the file name removed the problem.
+- **Moving a project into a public submission:** the original repository's history showed my personal email address,
+  so I copied the files without that history and configured Git to use GitHub's no-reply address.
 
 ## Limitations and assistance
 
@@ -116,9 +129,21 @@ TVmaze data is treated as untrusted:
 - Watched and followed lists do not sync between devices.
 - The CLI lists every episode TVmaze has, including announced ones without a date; it has no season filter.
 - No automated tests; the page and CLI were tested by hand and with a headless Chrome script.
-- <!-- TODO: anything else incomplete -->
-- **AI tools:** <!-- TODO e.g. Claude Code was used to ... (review, security hardening, README) -->
-- **Tutorials / external code:** <!-- list or "None" -->
+- **AI tools:** I used Claude Code (Anthropic) as a coding assistant. For this submission it reviewed the page and the
+  CLI for security issues and bugs, made the fixes, tested both in headless Chrome and a terminal, ran the audits
+  and helped rewrite this README. I decided the features and reviewed the audit findings and which to act on.
+- **External code:** none copied. The web page uses no libraries; the CLI uses `requests` (see `requirements.txt`).
+- **Documentation and best practices the implementation follows** (also good further reading):
+  - [TVmaze API documentation](https://www.tvmaze.com/api) (endpoints, `embed`, rate limits, licence)
+  - [OWASP XSS Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+  - MDN: [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP),
+    [DOMParser](https://developer.mozilla.org/en-US/docs/Web/API/DOMParser),
+    [textContent](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent),
+    [localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage),
+    [rel="noopener"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/noopener)
+  - Python: [Requests](https://requests.readthedocs.io/en/latest/),
+    [urllib3 `Retry`](https://urllib3.readthedocs.io/en/stable/reference/urllib3.util.html),
+    [hashlib](https://docs.python.org/3/library/hashlib.html)
 
 ## Data licence
 
