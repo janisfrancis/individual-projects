@@ -46,6 +46,8 @@ are never sent anywhere. No analytics, no tracking.
   It stays on the computer, needs no account or server, and is not uploaded to Google's sync.
 - **Caching:** weather is reused for 30 minutes so opening tabs does not call the API each time.
   After a failure it waits 5 minutes before trying again.
+- **Online preview:** the GitHub Pages preview keeps its data in `localStorage` of `janisfrancis.github.io`, which other
+  pages on that site could read. For anything private, use the installed extension.
 - **Deleting:** Settings → "Delete all my data", or remove the extension. Changing or clearing the
   city also deletes the cached weather for the old city.
 
@@ -111,7 +113,8 @@ or returned by an API, as untrusted. It is written with `textContent`, never `in
 - The "focus for today" has to reset at midnight, even while a tab stays open, so it is stored together with its date.
 - Weather needs two calls (city → coordinates → forecast). A 30-minute cache stops every new tab from calling the API.
 - Testing an extension automatically was harder than testing a web page: this Chrome version ignored the usual
-  command-line flag for loading extensions, so the test loads it through Chrome's DevTools protocol instead.
+  command-line flag for loading extensions, so the test loads it through Chrome's DevTools protocol instead (that test script was used during development and is
+  not included in the repository).
 - The audit found that my README promised "no referrer is sent" while the photo request did not enforce it. Lesson:
   documentation is a claim about the code, and claims have to be checked like code.
 

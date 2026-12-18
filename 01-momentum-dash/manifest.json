@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Momentum Dash Replica",
   "version": "1.0.0",
-  "description": "A personal new tab dashboard: clock, greeting, daily focus, to-dos, quote, photo and optional weather.",
+  "description": "A personal new tab dashboard: clock, greeting, focus, to-dos, quote, photo and weather. Not affiliated with Momentum.",
   "chrome_url_overrides": { "newtab": "newtab.html" },
   "permissions": ["storage"],
   "icons": {

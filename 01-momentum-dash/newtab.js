@@ -299,6 +299,7 @@ async function loadWeather() {
         fetchedAt: Date.now()
       };
       await store.set({ weatherCache: data });
+      await store.remove(["weatherError"]); // a success clears any earlier failure
     } catch (err) {
       // Fail quietly: show the last cached value for this city if there is one, else nothing.
       console.info("Weather unavailable:", err.message);

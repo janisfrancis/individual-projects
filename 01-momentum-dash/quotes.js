@@ -20,7 +20,7 @@ const QUOTES = [
   { text: "Talk is cheap. Show me the code.", author: "Linus Torvalds" },
   { text: "Any sufficiently advanced technology is indistinguishable from magic.", author: "Arthur C. Clarke" },
   { text: "Programs must be written for people to read, and only incidentally for machines to execute.", author: "Harold Abelson" },
-  { text: "Nothing in life is to be feared, it is only to be understood.", author: "Marie Curie" },
+  { text: "Nothing in life is to be feared, it is only to be understood.", author: "Marie Curie (attributed)" },
   { text: "You miss 100% of the shots you don't take.", author: "Wayne Gretzky" },
   { text: "If I have seen further, it is by standing on the shoulders of giants.", author: "Isaac Newton" },
   { text: "Make it work, make it right, make it fast.", author: "Kent Beck" },
