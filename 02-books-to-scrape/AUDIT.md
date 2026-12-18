@@ -2,34 +2,79 @@
 
 Sanitized record of the audit run before publishing this project. It contains no secret values or private details.
 
-- **Tool:** <!-- e.g. Claude Code (model) -->
-- **Prompt:** the course audit prompt, run from this project's folder
-- **Dates:** first run <!-- YYYY-MM-DD -->, re-run <!-- YYYY-MM-DD -->
+- **Tool:** Claude Code (Claude Opus 5.5). Each run used a fresh assistant session with no knowledge of the build.
+- **Prompt:** the course audit prompt, unchanged, run from this project's folder (`02-books-to-scrape/`)
+- **Runs:** 2026-12-18: run 1, fixes, run 2 (re-check), fixes, dependency scan
+
+This is the only project that uses credentials (Supabase), so the audit focused on keeping keys out of Git and
+limiting what each key can do. Before the audit, a code review had already found one real issue: the app loaded the
+whole `.env`, including the secret key, into its environment. It now reads only the URL and the publishable key
+(commit `dd21df1`).
 
 ## 1. What was checked
 
-- Secrets, credentials, personal or sensitive data (in files and in Git history)
-- Files that should be excluded (local config, caches, dependency folders, generated files)
+- Secrets: tracked files and every commit touching this folder, searched for Supabase key formats (`sb_secret_`,
+  `sb_publishable_`), JWTs, `service_role`, project URLs, passwords and private keys. Values were never printed;
+  for the local `.env` only the variable names were read.
+- That `.env`, `.venv/` and `supabase/.temp/` (Supabase CLI link to the project) are ignored and were never committed
+- Personal data: commit author emails, local paths, screenshot content and metadata
 - `.gitignore` coverage
-- Dependencies, setup instructions and configuration examples
+- Dependencies, setup instructions and the configuration example (`.env.example`)
 - README coverage: purpose, data collection, persistence, user interaction, setup, learning, limitations
+- Access control in `supabase/schema.sql` and which key each script uses
+
+**Result on secrets:** none found in files or history. The only `sb_` strings ever committed are the placeholders
+in `.env.example`. The real keys exist only in the local, ignored `.env` (owner-only file permissions).
 
 ## 2. Findings from the first run
 
 | # | Finding | Location | Confirmed or possible | Action needed? | Why |
 |---|---------|----------|-----------------------|----------------|-----|
-| 1 | | | | | |
+| 1 | Learning section is a placeholder | `README.md` | Confirmed | Yes | Required section; must be in my own words |
+| 2 | AI-tools and tutorials lines are placeholders | `README.md` | Confirmed | Yes | Honest disclosure is required |
+| 3 | `AUDIT.md` is an empty template | `AUDIT.md` | Confirmed | Yes | This file |
+| 4 | Clone command uses a `<repository-url>` placeholder | `README.md` Setup | Confirmed | Yes | Reproducibility: must be copy-paste runnable |
+| 5 | Repository private and commits unpushed | repository | Confirmed (status) | Process | Publish only after all audits |
+| 6 | Version ranges but no record of exact tested versions | `requirements.txt` | Possible | Yes | Reproducibility |
+| 7 | README says Python 3.10+, only 3.13 tested | `README.md` | Possible | Yes | State what was tested |
+| 8 | No automated tests | `scraper/` | Possible | Yes | Back up the parsing claims |
+| 9 | Save errors printed the full exception message | `scraper/scrape.py` | Possible | Yes | Could include response details in shared output |
+| 10 | Provenance of titles and cover images not stated | `README.md` | Possible | Yes | Clarity on third-party content |
+| 11 | Empty `data/` folder added and removed in history | history | Confirmed (minor) | No | Harmless |
 
 ## 3. Fixes made
 
 | # | Fix | Commit |
 |---|-----|--------|
-| 1 | | |
+| 4 | Real clone URL | `f6207d3` |
+| 6 | `requirements-lock.txt` with the exact tested versions | `f6207d3` |
+| 7 | README states it was tested with Python 3.13 | `f6207d3` |
+| 8 | `tests/test_parse.py` (4 pytest tests for parsing a listing) and `requirements-dev.txt` | `f6207d3` |
+| 9 | Save errors show only the error type and code, plus a hint | `f6207d3` |
+| 10 | README says titles and covers come from the books.toscrape.com sandbox | `f6207d3` |
+| 3 | This audit record | this commit |
+| 1, 2 | Learning and assistance written by me | <!-- TODO: commit hash after writing them --> |
 
 ## 4. Re-run result
 
-<!-- Summary of the second audit: which findings are resolved, anything new. -->
+Run 2 (fresh session, same prompt) confirmed no secrets in files or history, all ignore rules working, the app
+using only the URL and publishable key, and all run-1 fixes in place. It raised small new points, handled in `8272cc9`:
+
+- `requirements-dev.txt` did not include the app requirements → now starts with `-r requirements.txt`
+- lock file made on Python 3.13 only → marked as such in the README and the file header
+- common Python build outputs (`.coverage`, `htmlcov/`, `*.egg-info/`, `build/`, `dist/`) added to `.gitignore`
+
+Run 2 noted that dependencies had not been scanned for vulnerabilities, so `pip-audit` was run on the lock file.
+It found one known vulnerability in `pytest` 8.4.2 (PYSEC-2026-1845, a development-only tool). `pytest` was raised to
+9.0.3 or newer; a second `pip-audit` reported no known vulnerabilities. Tests (4 passed) and the app were re-checked afterwards.
+
+Live database check (outside the audit prompt): with the publishable key, reading works and insert, update and
+delete are all refused (PostgreSQL error 42501). Re-running the scraper keeps exactly 1,000 rows (no duplicates).
 
 ## 5. Remaining limitations
 
-<!-- Anything not fixed or not verifiable, and why. Note: finding no issues does not prove the project is safe. -->
+- The audit is pattern-based; finding no issues does not prove the project is safe.
+- Whether a key was ever exposed outside Git (for example shell history) cannot be proven; the keys can be rotated
+  in the Supabase dashboard at any time.
+- Lower Python versions (3.10–3.12) were not tested.
+- The app's `AppTest` checks were run during development but are not stored in the repository.
