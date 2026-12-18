@@ -1,6 +1,6 @@
 requests>=2.31,<3
 beautifulsoup4>=4.12,<5
-supabase>=2.10,<3
+supabase>=2.25,<3
 python-dotenv>=1.0,<2
-streamlit>=1.40,<2
+streamlit>=1.50,<2
 pandas>=2.2,<3

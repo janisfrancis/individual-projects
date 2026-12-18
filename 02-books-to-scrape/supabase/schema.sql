@@ -1,4 +1,4 @@
--- Run once in the Supabase SQL editor to create the table.
+-- Run in the Supabase SQL Editor to create the table and its access rules. Safe to run again: it changes no data.
 
 create table if not exists public.books (
   id            bigint generated always as identity primary key,
