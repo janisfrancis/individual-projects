@@ -64,6 +64,8 @@ are never sent anywhere. No analytics, no tracking.
 
 Requirements: Google Chrome (or another Chromium browser such as Edge or Brave). No
 dependencies, no build step, no configuration file, no API keys.
+Network access is only needed for the optional photo (`picsum.photos`) and weather
+(`open-meteo.com`); everything else works offline.
 
 1. Clone or download this repository.
 2. Open `chrome://extensions` in Chrome.
