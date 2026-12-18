@@ -53,7 +53,7 @@ in `.env.example`. The real keys exist only in the local, ignored `.env` (owner-
 | 9 | Save errors show only the error type and code, plus a hint | `ef034cd` |
 | 10 | README says titles and covers come from the books.toscrape.com sandbox | `ef034cd` |
 | 3 | This audit record | this commit |
-| 1, 2 | Learning and assistance written by me | <!-- TODO: commit hash after writing them --> |
+| 1, 2 | Learning section, AI-assistance statement and references written | `ed558ac` |
 
 ## 4. Re-run result
 
