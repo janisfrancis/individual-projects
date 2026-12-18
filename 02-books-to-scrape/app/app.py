@@ -3,7 +3,8 @@
 Usage:  streamlit run app/app.py
 
 Reads the Supabase `books` table with the publishable key (read-only through Row Level
-Security). The secret key is never loaded here.
+Security). Only SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are taken from .env; the secret
+key is never put into this app's environment.
 """
 from __future__ import annotations
 
@@ -12,11 +13,15 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+# Take only the two public settings from .env (real environment variables win)
+_env_file = dotenv_values(Path(__file__).resolve().parent.parent / ".env")
+SUPABASE_URL = os.getenv("SUPABASE_URL") or _env_file.get("SUPABASE_URL")
+SUPABASE_PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY") or _env_file.get("SUPABASE_PUBLISHABLE_KEY")
+del _env_file
 
-PAGE_SIZE = 1000  # Supabase returns at most 1,000 rows per request
+PAGE_SIZE = 1000  # Supabase returns at most 1,000 rows per request by default
 
 st.set_page_config(page_title="Books to Scrape", page_icon="📚", layout="wide")
 
@@ -26,7 +31,7 @@ def load_books() -> pd.DataFrame:
     """Fetch every book, page by page. Cached for 10 minutes."""
     from supabase import create_client
 
-    client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_PUBLISHABLE_KEY"])
+    client = create_client(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
     rows, start = [], 0
     while True:
         page = (client.table("books")
@@ -34,17 +39,17 @@ def load_books() -> pd.DataFrame:
                 .order("id")
                 .range(start, start + PAGE_SIZE - 1)
                 .execute().data)
-        rows.extend(page)
-        if len(page) < PAGE_SIZE:
+        if not page:  # stop on an empty page, so a lower server row limit cannot skip rows
             break
-        start += PAGE_SIZE
+        rows.extend(page)
+        start += len(page)
     return pd.DataFrame(rows)
 
 
 st.title("📚 Books to Scrape")
 st.caption("Data scraped from books.toscrape.com, a site built for scraping practice. Prices are fictional.")
 
-if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_PUBLISHABLE_KEY"):
+if not SUPABASE_URL or not SUPABASE_PUBLISHABLE_KEY:
     st.error("Missing configuration. Copy `.env.example` to `.env` and fill in "
              "`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then restart the app.")
     st.stop()
@@ -70,13 +75,14 @@ with st.sidebar:
     categories = st.multiselect("Category", sorted(books["category"].dropna().unique()))
     min_rating = st.slider("Minimum rating", 1, 5, 1)
     low, high = float(books["price_gbp"].min()), float(books["price_gbp"].max())
-    price_range = st.slider("Price (£)", low, high, (low, high))
+    # A slider needs two different ends; with one price there is nothing to choose
+    price_range = st.slider("Price (£)", low, high, (low, high)) if low < high else (low, high)
     in_stock_only = st.checkbox("In stock only")
     sort_by = st.selectbox("Sort by", ["Title", "Price: low to high", "Price: high to low", "Rating"])
 
 view = books[
     books["title"].str.contains(query, case=False, regex=False, na=False)
-    & (books["rating"] >= min_rating)
+    & ((books["rating"] >= min_rating) | (min_rating == 1))  # at 1, keep books without a rating too
     & books["price_gbp"].between(*price_range)
 ]
 if categories:
@@ -91,7 +97,10 @@ sort_options = {
     "Rating": ("rating", False),
 }
 column, ascending = sort_options[sort_by]
-view = view.sort_values(column, ascending=ascending)
+if column == "title":
+    view = view.sort_values("title", key=lambda s: s.str.lower())  # ignore upper/lower case
+else:
+    view = view.sort_values([column, "title"], ascending=[ascending, True])  # ties by title
 
 # ---------- Summary ----------
 c1, c2, c3, c4 = st.columns(4)
@@ -127,7 +136,7 @@ if len(view):
         st.subheader("Average price by category (top 10)")
         top = (view.groupby("category")["price_gbp"].mean()
                .sort_values(ascending=False).head(10).rename("Average price (£)"))
-        st.bar_chart(top, horizontal=True)
+        st.bar_chart(top, horizontal=True, sort=False)  # keep the highest price first
 
 last_scrape = pd.to_datetime(books["scraped_at"]).max()
 st.caption(f"Last scraped: {last_scrape:%Y-%m-%d %H:%M} UTC")
