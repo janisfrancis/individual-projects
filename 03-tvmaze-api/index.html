@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Content Security Policy: the page may only run its own inline script, talk to the TVmaze API
+       and load images from TVmaze. The sha256 value is the hash of the script block at the end of the page; after
+       editing the script, recompute it (see README, "Setup") or the browser will refuse to run it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-knNpyeLrKy4CtLcMTbJACH6SRtsRhlYiNHBaX2DGIec='; style-src 'unsafe-inline'; img-src https://static.tvmaze.com; connect-src https://api.tvmaze.com; base-uri 'none'; form-action 'none'">
   <title>Episode Finder</title>
   <style>
     :root { color-scheme: light dark; --accent: #2b6cb0; --muted: #6b7280; --line: rgba(128, 128, 128, 0.3); --surface: rgba(128, 128, 128, 0.08); --star: #f5b301; --done: #16a34a; }
@@ -158,8 +162,8 @@
   <section id="show" hidden></section>
 
   <footer>
-    Data from <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener">TVmaze.com</a>,
-    licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+    Data from <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze.com</a>,
+    licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.
   </footer>
 </main>
 
@@ -172,15 +176,24 @@ const cache = new Map(); // remembers answers while the page stays open
 // ---------- Talking to the API ----------
 
 // Fetch JSON from TVmaze with a timeout, a cache and readable error messages.
-async function getJson(path) {
+// TVmaze allows about 20 requests per 10 seconds; a 429 answer is retried once after a pause.
+async function getJson(path, retries = 1) {
   if (cache.has(path)) return cache.get(path);
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch(API + path, { signal: controller.signal });
+    if (response.status === 429 && retries > 0) {
+      clearTimeout(timer);
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return getJson(path, retries - 1);
+    }
     if (response.status === 429) {
       throw new Error("TVmaze says there were too many requests. Wait a few seconds and try again.");
+    }
+    if (response.status === 404) {
+      throw new Error("TVmaze has no entry at this address. Check the link or search again.");
     }
     if (!response.ok) {
       throw new Error("TVmaze returned an error (" + response.status + ").");
@@ -221,10 +234,13 @@ function groupBySeason(episodes) {
     .map(([season, list]) => ({ season, episodes: list }));
 }
 
-// TVmaze summaries contain HTML tags; keep only the plain text.
+// TVmaze summaries contain HTML tags; keep only the plain text. DOMParser builds an inert
+// document (no scripts run, no images load), and the text is later inserted with textContent.
 function plainText(html) {
-  if (!html) return "";
-  return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
+  if (typeof html !== "string" || !html) return "";
+  const body = new DOMParser().parseFromString(html, "text/html").body;
+  body.querySelectorAll("script, style").forEach((node) => node.remove());
+  return body.textContent.trim();
 }
 
 function formatEpisodeNumber(season, number) {
@@ -315,11 +331,21 @@ function pickBackdrop(images) {
   return (wideEnough[0] || backgrounds[0].resolutions.original).url;
 }
 
+// Only http(s) addresses from the API become links, so a "javascript:" URL can never run.
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 function link(href, text) {
   const anchor = el("a", "", text);
   anchor.href = href;
   anchor.target = "_blank";
-  anchor.rel = "noopener";
+  anchor.rel = "noopener noreferrer";
   return anchor;
 }
 
@@ -393,9 +419,12 @@ function renderHero(show, images) {
   }
 
   const links = el("div", "links");
-  if (show.url) links.append(link(show.url, "TVmaze page"));
-  if (show.externals && show.externals.imdb) links.append(link("https://www.imdb.com/title/" + show.externals.imdb + "/", "IMDb"));
-  if (show.officialSite) links.append(link(show.officialSite, "Official site"));
+  const tvmazeUrl = safeUrl(show.url);
+  const officialUrl = safeUrl(show.officialSite);
+  const imdbId = show.externals && show.externals.imdb;
+  if (tvmazeUrl) links.append(link(tvmazeUrl, "TVmaze page"));
+  if (/^tt\d+$/.test(imdbId || "")) links.append(link("https://www.imdb.com/title/" + imdbId + "/", "IMDb"));
+  if (officialUrl) links.append(link(officialUrl, "Official site"));
   links.append(renderFollowButton(show));
   text.append(links);
 
@@ -413,7 +442,7 @@ function renderInfo(show, seasons, airedCount) {
   const rows = [
     ["Premiered", formatDate(show.premiered)],
     [show.ended ? "Ended" : "Status", show.ended ? formatDate(show.ended) : show.status],
-    ["Schedule", [(show.schedule.days || []).join(", "), show.schedule.time].filter(Boolean).join(" at ")],
+    ["Schedule", [((show.schedule && show.schedule.days) || []).join(", "), show.schedule && show.schedule.time].filter(Boolean).join(" at ")],
     ["Seasons", seasons.length ? String(seasons.length) : ""],
     ["Episodes aired", String(airedCount)],
     ["Type", show.type],
@@ -437,6 +466,7 @@ function renderShow(show, images, requestedSeason, specials = []) {
   const aired = episodes.filter((episode) => isAired(episode, today));
   const container = document.getElementById("show");
   container.replaceChildren();
+  seasonKeys = null; // set again below once this show has seasons
   document.title = show.name + " – Episode Finder";
 
   container.append(renderHero(show, images), renderInfo(show, seasons, aired.length));
@@ -562,9 +592,11 @@ function renderShow(show, images, requestedSeason, specials = []) {
 function renderCast(cast) {
   const people = new Map();
   for (const credit of cast) {
+    if (!credit.person) continue;
+    const character = credit.character || {};
     const entry = people.get(credit.person.id);
-    if (entry) entry.characters.push(credit.character.name);
-    else people.set(credit.person.id, { person: credit.person, character: credit.character, characters: [credit.character.name], voice: credit.voice });
+    if (entry) entry.characters.push(character.name);
+    else people.set(credit.person.id, { person: credit.person, character, characters: [character.name], voice: credit.voice });
   }
   if (people.size === 0) return null;
 
@@ -587,7 +619,7 @@ function renderCast(cast) {
     } else {
       thumb.append(el("span", "", person.name.split(" ").map((part) => part[0]).slice(0, 2).join("")));
     }
-    card.append(thumb, el("div", "cast-name", person.name), el("div", "cast-role", (voice ? "voice of " : "as ") + characters.join(", ")));
+    card.append(thumb, el("div", "cast-name", person.name), el("div", "cast-role", characters.some(Boolean) ? (voice ? "voice of " : "as ") + characters.filter(Boolean).join(", ") : ""));
     item.append(card);
     list.append(item);
   }
@@ -856,12 +888,13 @@ function saveSetting(key, value) {
   try { localStorage.setItem("episode-finder:" + key, JSON.stringify(value)); } catch (error) { /* ignore */ }
 }
 
-let newestFirst = loadSetting("newestFirst", false);
+let newestFirst = loadSetting("newestFirst", false) === true;
 
 // Watched episodes for one show, kept in this browser only (no account needed).
 function createWatchList(showId, onChange) {
   const key = "watched:" + showId;
-  const ids = new Set(loadSetting(key, []));
+  const saved = loadSetting(key, []);
+  const ids = new Set(Array.isArray(saved) ? saved.filter(Number.isInteger) : []);
   return {
     has: (id) => ids.has(id),
     count: (episodes) => episodes.filter((episode) => ids.has(episode.id)).length,
@@ -884,7 +917,11 @@ function setEpisodeWatched(row, watched) {
 }
 
 // Followed series, kept in this browser only: [{ id, name, image }], newest first.
-let following = loadSetting("following", []);
+// Saved data can be edited or damaged by hand, so keep only well-formed entries.
+let following = (() => {
+  const saved = loadSetting("following", []);
+  return (Array.isArray(saved) ? saved : []).filter((entry) => entry && Number.isInteger(entry.id) && typeof entry.name === "string");
+})();
 
 function renderFollowButton(show) {
   const button = el("button", "link-button");
@@ -1050,14 +1087,17 @@ document.addEventListener("keydown", (event) => {
 
 async function runSearch(query) {
   hideHome();
+  const token = homeToken; // a newer search or page replaces this one
   setStatus("Searching…");
   document.getElementById("show").hidden = true;
   document.title = "Episode Finder";
   try {
     const matches = await getJson("/search/shows?q=" + encodeURIComponent(query));
+    if (token !== homeToken) return;
     renderResults(matches.slice(0, 8));
     setStatus(matches.length ? "Pick the series you meant:" : "No series found for “" + query + "”.");
   } catch (error) {
+    if (token !== homeToken) return;
     document.getElementById("results").replaceChildren();
     setStatus(error.message, true);
   }
@@ -1065,6 +1105,7 @@ async function runSearch(query) {
 
 async function loadShow(id, season) {
   hideHome();
+  const token = homeToken;
   setStatus("Loading episodes…");
   document.getElementById("results").replaceChildren();
   try {
@@ -1075,9 +1116,11 @@ async function loadShow(id, season) {
       getJson("/shows/" + id + "/images").catch(() => []),
       getJson("/shows/" + id + "/episodes?specials=1").then((list) => list.filter((episode) => episode.number === null)).catch(() => [])
     ]);
+    if (token !== homeToken) return; // the visitor already moved on
     renderShow(show, images, season, specials);
     setStatus("");
   } catch (error) {
+    if (token !== homeToken) return;
     setStatus(error.message, true);
   }
 }
@@ -1085,6 +1128,7 @@ async function loadShow(id, season) {
 // Everything an actor appears in: one entry per show, newest first, with the roles played.
 async function loadPerson(id) {
   hideHome();
+  const token = homeToken;
   setStatus("Loading…");
   document.title = "Episode Finder";
   try {
@@ -1092,6 +1136,7 @@ async function loadPerson(id) {
       getJson("/people/" + id),
       getJson("/people/" + id + "/castcredits?embed[]=show&embed[]=character")
     ]);
+    if (token !== homeToken) return;
     const shows = new Map();
     for (const credit of credits) {
       const show = credit._embedded && credit._embedded.show;
@@ -1108,6 +1153,7 @@ async function loadPerson(id) {
     document.title = person.name + " – Episode Finder";
     setStatus(matches.length ? "Series featuring " + person.name + ":" : "No series listed for " + person.name + ".");
   } catch (error) {
+    if (token !== homeToken) return;
     setStatus(error.message, true);
   }
 }
